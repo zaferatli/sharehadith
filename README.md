@@ -1,4 +1,4 @@
-# Share Hadith
+# Share Quran Hadith
 
 Ayet ve hadislerden paylaşılabilir görseller yapan, internetsiz de çalışan küçük bir site ve terminal aracı.
 A small site and command line tool that turns Quran verses and hadiths into shareable cards. Turkish and English.
