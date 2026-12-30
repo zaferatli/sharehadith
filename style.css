@@ -72,6 +72,16 @@ figcaption{display:flex;justify-content:space-between;align-items:center;flex-wr
 #okuma header{display:grid;grid-template-columns:1fr auto 1fr}
 #okuma header>:last-child{justify-self:end}
 #okuma header .btns{flex-wrap:nowrap}
+#okuma .primary{background:var(--o-ink);border-color:var(--o-ink);color:var(--o-bg)}
+#okuPanel{position:absolute;top:60px;right:16px;z-index:2;width:270px;padding:16px;background:var(--o-bg);color:var(--o-ink);border:1px solid var(--o-soft);border-radius:8px;box-shadow:0 6px 24px #0005}
+#okuPanel .btns{margin-bottom:10px}
+#okuPanel .btns button{flex:1}
+#okuma button[aria-pressed=true]{outline:3px solid var(--o-ink);outline-offset:-3px}
+#okuPanel p{margin:4px 0 8px;font-weight:600}
+#okuRenkler{display:flex;justify-content:space-between}
+#okuma #okuRenkler button{width:40px;height:40px;padding:0;border-radius:50%;border:1px solid var(--o-soft)}
+#okuPanel label{display:flex;justify-content:space-between;align-items:center;margin:14px 0 0}
+#okuPanel input{width:52px;height:36px;padding:2px;border:1px solid var(--o-soft);border-radius:6px;background:none;cursor:pointer}
 #okuma strong{color:var(--o-soft);text-align:center}
 #okuma button:not(.primary){background:transparent;color:var(--o-ink);border-color:currentColor}
 #okuMetin{overflow:auto;scrollbar-gutter:stable both-edges;padding:24px;display:flex;flex-direction:column;align-items:center;outline:none}

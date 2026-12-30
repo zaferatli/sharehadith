@@ -17,7 +17,7 @@
 <meta property="og:image" content="/onizleme.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=27">
 </head>
 <body>
 <aside>
@@ -107,8 +107,15 @@
   <header>
     <div class="btns"><button id="okuKapat" type="button" data-t="close"></button><button id="okuPaylas" type="button" data-t="share"></button><button id="okuKopyala" type="button" data-t="copy"></button><button id="okuLink" type="button" data-t="link"></button></div>
     <strong id="okuYer" role="status"></strong>
-    <div class="btns"><button id="okuKucuk" type="button" data-a="smaller">A−</button><button id="okuBuyuk" type="button" data-a="larger">A+</button></div>
+    <button id="okuAyar" type="button" data-a="readingLook" aria-expanded="false" aria-controls="okuPanel">Aa</button>
   </header>
+  <section id="okuPanel" hidden>
+    <div class="btns"><button id="okuKucuk" type="button" data-a="smaller">A−</button><button id="okuBuyuk" type="button" data-a="larger">A+</button></div>
+    <div class="btns"><button id="okuAcik" type="button" data-t="light"></button><button id="okuKoyu" type="button" data-t="dark"></button></div>
+    <p data-t="readingColour"></p>
+    <div id="okuRenkler"></div>
+    <label><span data-t="ownColour"></span> <input id="okuKendi" type="color"></label>
+  </section>
   <article id="okuMetin" tabindex="0"><p id="okuArapca" lang="ar" dir="rtl"></p><p id="okuOkunus"></p><p id="okuCeviri"></p></article>
   <footer>
     <button id="okuGeri" type="button"></button>
@@ -116,9 +123,9 @@
   </footer>
 </dialog>
 <p id="bildirim" role="status" hidden></p>
-<script src="cekirdek.js?v=25"></script>
-<script src="metinler.js?v=25"></script>
-<script src="app.js?v=25"></script>
-<script src="okuma.js?v=25"></script>
+<script src="cekirdek.js?v=27"></script>
+<script src="metinler.js?v=27"></script>
+<script src="app.js?v=27"></script>
+<script src="okuma.js?v=27"></script>
 </body>
 </html>
