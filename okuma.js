@@ -80,13 +80,6 @@ el('okuLink').onclick = () => {
   void shareLink(requestOf(page), reference(page));
 };
 el('okuKapat').onclick = () => el('okuma').close();
-el('okuGorsel').onclick = () => {
-  el('istek').value = requestOf(reader.at(place, options()).page).replace('/', ':');
-  touched = true;
-  el('okuma').close();
-  void render();
-  if (matchMedia('(max-width: 800px)').matches) document.querySelector('main').scrollIntoView();
-};
 let leaving = false;
 el('okuma').addEventListener('close', () => {
   if (history.state?.okuma) {
