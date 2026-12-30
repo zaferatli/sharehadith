@@ -21,5 +21,9 @@ counts=[len(s) for s in read]
 for g in(d['ar'],d['meal']):
     for k,t in g.items(): assert [len(s) for s in t]==counts,k
 assert sum(counts)==6236
-open(out,'w').write('window.KURAN='+json.dumps(d,ensure_ascii=False,separators=(',',':'))+';\n')
-print(os.path.getsize(out)//1024,'KB'); print(d['ar']['sade'][96][0],'|',d['ar']['osmani'][94][0],'|',counts[13])
+dump=lambda x:json.dumps(x,ensure_ascii=False,separators=(',',':'))
+# What is rarely chosen is kept apart, so that the first visit downloads less.
+extra={'osmani':d['ar'].pop('osmani'),'diyanet':d['meal'].pop('diyanet'),'yazir':d['meal'].pop('yazir')}
+for k,v in extra.items(): open(os.path.join(os.path.dirname(os.path.abspath(out)),'dil',f'kuran-{k}.js'),'w').write(f'(window.KURAN_EK??={{}}).{k}='+dump(v)+';\n')
+open(out,'w').write('window.KURAN='+dump(d)+';\n')
+print(os.path.getsize(out)//1024,'KB'); print(d['ar']['sade'][96][0],'|',extra['osmani'][94][0],'|',counts[13])

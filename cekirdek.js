@@ -11,11 +11,13 @@ const setLanguage = next => { language = next; };
 const english = () => language === 'en';
 /** The Turkish or the English of the same thing. */
 const say = (tr, en) => (english() ? en : tr);
-const meals = translator => (english() ? globalThis.KURAN_EN.meal : globalThis.KURAN.meal[translator]);
+const meals = translator => (english() ? globalThis.KURAN_EN.meal : globalThis.KURAN.meal[translator] ?? globalThis.KURAN_EK[translator]);
+const arabicIn = script => globalThis.KURAN.ar[script] ?? globalThis.KURAN_EK[script];
+/** Files only some choices need. */
+const extrasOf = o => [...(o.script === 'osmani' ? ['dil/kuran-osmani.js'] : []), ...(!english() && o.translator !== 'vakfi' ? [`dil/kuran-${o.translator}.js`] : [])];
 
 const K = {
   get names() { return english() ? globalThis.KURAN_EN.names : globalThis.KURAN.names; },
-  get ar() { return globalThis.KURAN.ar; },
   get okunus() { return english() ? globalThis.KURAN_EN.okunus : globalThis.KURAN.okunus; },
 };
 /**
@@ -33,7 +35,7 @@ const THEMES = {
   yesil: {bg: '#123c28', frame: '#d9bd7c', ornament: '#d9bd7c', head: '#d9bd7c', arabic: '#fff6dc', reading: '#e7cf96', meal: '#ffffff', ref: '#c6d6cb'},
   gece: {bg: '#141b2b', frame: '#8fa3cc', ornament: '#8fa3cc', head: '#a9b9da', arabic: '#ffffff', reading: '#b9cbf0', meal: '#eef2fb', ref: '#a9b3c9'},
 };
-const BESMELE = {ar: script => K.ar[script][0][0], okunus: () => say('Bismillâhirrahmânirrahîm', 'Bismillaahir Rahmaanir Raheem'), meal: i => meals(i)[0][0]};
+const BESMELE = {ar: script => arabicIn(script)[0][0], okunus: () => say('Bismillâhirrahmânirrahîm', 'Bismillaahir Rahmaanir Raheem'), meal: i => meals(i)[0][0]};
 const WIDTH = 1080;
 const SIDE = 96;
 /** Text never gets smaller than this share of its normal size; a longer verse is spread over several pictures. */
@@ -184,7 +186,7 @@ const blocksOf = (page, o, scale, final = false) => {
   if (o.paired && verses.length > 1) {
     verses.forEach((v, index) => {
       const own = [
-        ...(o.arabic ? [block('arabic', [`${K.ar[o.script][s][v - 1]}${numbered ? `\u00a0\u06dd${arabicDigits(v)}` : ''}`], 56, 1.9, 400, true)] : []),
+        ...(o.arabic ? [block('arabic', [`${arabicIn(o.script)[s][v - 1]}${numbered ? `\u00a0\u06dd${arabicDigits(v)}` : ''}`], 56, 1.9, 400, true)] : []),
         ...(o.reading ? [block('reading', [`${numbered && !o.arabic ? `${v}.\u00a0` : ''}${capital(K.okunus[s][v - 1])}`], 33, 1.38, 400)] : []),
         ...(o.meal ? [block('meal', [`${numbered && !o.arabic && !o.reading ? `${v}.\u00a0` : ''}${meals(o.translator)[s][v - 1]}`], 36, 1.36, 700)] : []),
       ];
@@ -196,7 +198,7 @@ const blocksOf = (page, o, scale, final = false) => {
     return blocks;
   }
   if (o.arabic) {
-    blocks.push(block('arabic', verses.map(v => K.ar[o.script][s][v - 1] + (numbered ? `\u00a0\u06dd${arabicDigits(v)}` : '')), 56, 2, 400, true));
+    blocks.push(block('arabic', verses.map(v => arabicIn(o.script)[s][v - 1] + (numbered ? `\u00a0\u06dd${arabicDigits(v)}` : '')), 56, 2, 400, true));
   }
   const latin = (list, change) => verses.map(v => (numbered ? `${v}.\u00a0` : '') + change(list[v - 1]));
   if (o.reading) blocks.push(block('reading', latin(K.okunus[s], capital), 35, 1.38, 400));
@@ -420,7 +422,7 @@ const readerOf = id => {
     at: (index, o) => {
       const s = starts.findLastIndex(start => start <= index);
       const v = index - starts[s];
-      return {page: {surah: s + 1, from: v + 1, to: v + 1}, arabic: K.ar[o.script][s][v], reading: capital(K.okunus[s][v]), text: meals(o.translator)[s][v]};
+      return {page: {surah: s + 1, from: v + 1, to: v + 1}, arabic: arabicIn(o.script)[s][v], reading: capital(K.okunus[s][v]), text: meals(o.translator)[s][v]};
     },
   };
 };
@@ -463,5 +465,5 @@ const zip = files => {
   return [...parts, ...directory, fields([[4, 0x06054b50], [2, 0], [2, 0], [2, files.length], [2, files.length], [4, size], [4, offset], [2, 0]])];
 };
 
-return {sectionsOf, readerOf, textOf, SOURCES, THEMES, setLanguage, filesOf, parseHadiths, searchHadiths, SMALLEST, COMFORT, parseLine, paginate, draw, reference, fileName, zip, plain, blocksOf, heightOf, room, fit};
+return {extrasOf, sectionsOf, readerOf, textOf, SOURCES, THEMES, setLanguage, filesOf, parseHadiths, searchHadiths, SMALLEST, COMFORT, parseLine, paginate, draw, reference, fileName, zip, plain, blocksOf, heightOf, room, fit};
 };

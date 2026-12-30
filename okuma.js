@@ -12,6 +12,13 @@ const savedPlace = () => {
   return Number.isInteger(index) && index >= 0 ? index : -1;
 };
 
+/** Phones colour the area around the page with this. */
+const GREEN = '#14532d';
+function tintBrowser() {
+  const reading = document.documentElement.classList.contains('okunuyor');
+  document.querySelector('meta[name=theme-color]').content = reading ? document.documentElement.style.getPropertyValue('--paper') : GREEN;
+}
+
 const showPlace = index => {
   place = Math.min(Math.max(index, 0), reader.count - 1);
   const o = options();
@@ -36,6 +43,8 @@ const startReading = index => {
   reader = readerOf(source.id);
   paint(remember('okuRenk') ?? options().theme.bg);
   el('okuma').showModal();
+  document.documentElement.classList.add('okunuyor');
+  tintBrowser();
   // Gives the phone's back button something to close, instead of leaving the site.
   history.pushState({okuma: true}, '');
   showPlace(index);
@@ -110,6 +119,8 @@ const followReading = () => {
 
 let leaving = false;
 el('okuma').addEventListener('close', () => {
+  document.documentElement.classList.remove('okunuyor');
+  tintBrowser();
   followReading();
   if (history.state?.okuma) {
     leaving = true;
@@ -179,6 +190,8 @@ function paint(paper) {
   const kind = kindOf(paper);
   const plain = kind === 'dark' ? '#ffffff' : '#000000';
   el('okuma').style.setProperty('--o-bg', paper);
+  document.documentElement.style.setProperty('--paper', paper);
+  tintBrowser();
   for (const [name, colour] of Object.entries(INKS[kind])) el('okuma').style.setProperty(`--o-${name}`, contrast(colour, paper) >= 4.5 ? colour : plain);
   el('okuma').style.colorScheme = kind;
   el('okuKendi').value = paper;

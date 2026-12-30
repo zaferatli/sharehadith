@@ -1,6 +1,6 @@
 'use strict';
 const el = id => document.getElementById(id);
-const {sectionsOf, readerOf, textOf, SOURCES, THEMES, setLanguage, filesOf, parseLine, parseHadiths, searchHadiths, paginate, draw, reference, fileName, zip} = window.ayetCekirdek((width, height) => Object.assign(document.createElement('canvas'), {width, height}));
+const {extrasOf, sectionsOf, readerOf, textOf, SOURCES, THEMES, setLanguage, filesOf, parseLine, parseHadiths, searchHadiths, paginate, draw, reference, fileName, zip} = window.ayetCekirdek((width, height) => Object.assign(document.createElement('canvas'), {width, height}));
 
 /** Remembered between visits; private windows may refuse storage, which is fine. */
 const remember = (key, value) => {
@@ -267,11 +267,27 @@ const pngOf = canvas => {
 };
 
 let turn = 0;
-const render = async () => {
-  if (!ready) return;
+/** What the cards on the page were drawn from, to know whether they need drawing again. */
+let drawnFrom = '';
+const wanted = () => JSON.stringify([source.id, language, el('istek').value, Object.values(LINKED).map(valueOf)]);
+
+/** `early` draws from the small piece that came ahead of the full texts. */
+const render = async (early = false) => {
+  if (!ready && !early) return;
   turn += 1;
   const mine = turn;
   const o = options();
+  const from = wanted();
+  summarize();
+  if (isQuran() && !early) {
+    try {
+      await Promise.all(extrasOf(o).map(load));
+    } catch (error) {
+      notify(error.message);
+      return;
+    }
+    if (mine !== turn) return;
+  }
   const lines = el('istek').value.split('\n').filter(line => line.trim());
   const asked = isQuran() ? lines.map(parseLine) : lines.flatMap(line => parseHadiths(line, source.id)).map(item => (edits.has(item.number) ? {...item, text: edits.get(item.number)} : item));
   const errors = asked.flatMap(item => item.error ?? []);
@@ -299,6 +315,7 @@ const render = async () => {
   if (mine !== turn) return;
   shown.forEach(card => URL.revokeObjectURL(card.url));
   shown = cards;
+  drawnFrom = from;
   el('hata').textContent = errors.join('\n');
   el('kartlar').replaceChildren(...shown.map(cardOf));
   // A single card needs its buttons only once: under the card on a wide screen, in the bottom bar on a phone.
@@ -315,25 +332,102 @@ const render = async () => {
 /* ---------- source and language ---------- */
 
 /** Raised whenever the files change, so browsers do not go on using the ones they kept. The same number is in index.html. */
-const VERSION = 36;
+const VERSION = 39;
 const loaded = new Map();
+const finished = new Set();
 /** Loaded with a script tag, which unlike fetch also works when the page is opened as a file. */
+const loadOnce = file => new Promise((resolve, reject) => {
+  const script = Object.assign(document.createElement('script'), {src: `${file}?v=${VERSION}`, onload: resolve, onerror: () => {
+    script.remove();
+    reject(new Error(t().failed(file)));
+  }});
+  document.head.append(script);
+});
+/** A weak connection often drops a large file once; waiting a little and asking again usually gets it. */
+const WAITS = [800, 2500, 6000];
 const load = file => {
   if (!loaded.has(file)) {
-    loaded.set(file, new Promise((resolve, reject) => {
-      const fail = () => {
-        loaded.delete(file);
-        reject(new Error(t().failed(file)));
-      };
-      document.head.append(Object.assign(document.createElement('script'), {src: `${file}?v=${VERSION}`, onload: resolve, onerror: fail}));
-    }));
+    const attempt = async tries => {
+      try {
+        await loadOnce(file);
+        finished.add(file);
+      } catch (error) {
+        if (tries >= WAITS.length || file.startsWith('parca/')) {
+          loaded.delete(file);
+          throw error;
+        }
+        await new Promise(resolve => setTimeout(resolve, WAITS[tries]));
+        await attempt(tries + 1);
+      }
+    };
+    loaded.set(file, attempt(0));
   }
   return loaded.get(file);
 };
 
+/* ---------- the first card, before the full texts are here ---------- */
+
+const PIECE = 100;
+/** The one small file that holds everything asked for, or '' when it is spread over several. */
+const pieceOf = () => {
+  const lines = el('istek').value.split('\n').filter(line => line.trim());
+  if (isQuran()) {
+    // al-Fatiha is what a plain visit opens with; other surahs come here by number, from a link.
+    const surahs = new Set(lines.map(line => (/^fatiha/i.test(line) ? '1' : line.match(/^\s*(\d{1,3})(?=[\s:]|$)/)?.[1])));
+    const [surah] = surahs;
+    return surahs.size === 1 && surah ? `kuran-${surah}-${language}` : '';
+  }
+  const pieces = new Set((lines.join(' ').match(/\d+/g) ?? []).map(number => Math.floor(Number(number) / PIECE)));
+  return pieces.size === 1 ? `${source.id}-${[...pieces][0]}-${language}` : '';
+};
+
+/** Puts a piece where the full texts will be. Those overwrite it when they arrive, and what has arrived is never replaced. */
+const usePiece = piece => {
+  const missing = name => !window[name] || window[name].piece;
+  if (piece.sizes) {
+    const filled = verses => piece.sizes.map((size, index) => (index === piece.surah - 1 ? verses : Array(size)));
+    if (missing('KURAN')) window.KURAN = {piece: true, names: piece.names, ar: {sade: filled(piece.arabic)}, okunus: filled(piece.reading), meal: {vakfi: filled(piece.meal)}};
+    if (piece.english && missing('KURAN_EN')) window.KURAN_EN = {piece: true, names: piece.english, okunus: filled(piece.reading), meal: filled(piece.meal)};
+    return;
+  }
+  const [file, english] = [source.file, source.files.en];
+  if (!finished.has(file)) (window.HADIS ??= {})[source.id] = {bolumler: piece.sections, hadisler: piece.rows};
+  if (piece.english && !finished.has(english)) (window.HADIS_EN ??= {})[source.id] = piece.english;
+};
+
+const drawEarly = async () => {
+  const name = pieceOf();
+  const o = options();
+  const plain = !isQuran() || extrasOf(o).length === 0;
+  // The pieces only exist on the published site; a file on the computer needs no head start.
+  if (!name || !plain || isFile || filesOf(source).every(file => finished.has(file))) return;
+  const mine = opening;
+  if (!window.PARCA?.[name]) await load(`parca/${name}.js`);
+  if (mine !== opening || ready || !window.PARCA?.[name]) return;
+  usePiece(window.PARCA[name]);
+  await render(true);
+};
+
+/** On a phone the closed form still says what is shown. */
+const summarize = () => {
+  const text = document.createElement('span');
+  text.textContent = `${source.names[language]} · ${el('istek').value.trim().replace(/\s*\n\s*/g, ', ')}`;
+  el('formOzet').replaceChildren(text);
+};
+const showForm = shown => {
+  document.body.classList.toggle('kapali', !shown);
+  remember('form', shown ? 'acik' : 'kapali');
+  el('formOzet').setAttribute('aria-expanded', String(shown));
+};
+el('formKapat').onclick = () => showForm(false);
+el('formAc').onclick = () => showForm(true);
+el('formOzet').onclick = () => showForm(document.body.classList.contains('kapali'));
+el('formOzet').setAttribute('aria-expanded', String(!document.body.classList.contains('kapali')));
+
 const label = () => {
   const words = t();
   document.documentElement.lang = language;
+  for (const code of ['tr', 'en']) el(`bayrak-${code}`).toggleAttribute('hidden', code !== language);
   document.title = words.name;
   // The text pages only exist on the published site.
   el('metinSayfalari').hidden = isFile;
@@ -392,12 +486,15 @@ el('resimSil').onclick = () => {
 
 const verseCount = () => window.KURAN.okunus[el('sure').value - 1].length;
 
-const open = async (id, nextLanguage) => {
-  if (ready) {
+let opening = 0;
+const open = async (id, nextLanguage, request) => {
+  if (request !== undefined) requests[id] = request;
+  else if (ready) {
     requests[source.id] = el('istek').value;
     splits[source.id] = el('bolme').value;
   }
   turn += 1;
+  opening += 1;
   ready = false;
   language = nextLanguage;
   source = SOURCES.find(item => item.id === id);
@@ -413,14 +510,23 @@ const open = async (id, nextLanguage) => {
   el('hata').textContent = '';
   el('ozet').textContent = t().loading;
   el('hepsi').disabled = el('paylas').disabled = el('link').disabled = el('kopyala').disabled = true;
-  const mine = turn;
+  summarize();
+  drawnFrom = '';
+  const mine = opening;
+  const full = Promise.all(filesOf(source).map(load));
+  // A head start only; if it fails the full texts still come.
+  const early = drawEarly().catch(() => undefined);
   try {
-    await Promise.all(filesOf(source).map(load));
+    await full;
   } catch (error) {
-    if (mine === turn) el('ozet').textContent = error.message;
+    if (mine !== opening) return;
+    await early;
+    // Whatever the small piece could show stays; only the rest is missing.
+    el('ozet').replaceChildren(`${error.message} `, button(t().retry, '', () => void open(source.id, language, el('istek').value)));
     return;
   }
-  if (mine !== turn) return;
+  await early;
+  if (mine !== opening) return;
   if (isQuran()) {
     const names = (language === 'en' ? window.KURAN_EN : window.KURAN).names;
     const kept = el('sure').value;
@@ -436,7 +542,7 @@ const open = async (id, nextLanguage) => {
   ready = true;
   search();
   offerResume();
-  await render();
+  if (drawnFrom !== wanted()) await render();
 };
 
 const search = () => {
@@ -559,3 +665,18 @@ el('dil').value = firstLanguage();
 /** Canvas does not wait for fonts, so they are loaded before the first drawing. */
 Promise.all(['40px "Amiri Quran"', '40px Amiri', '400 40px Aleo', '700 40px Aleo'].map(font => document.fonts.load(font, 'بِسْمِ ﷺ Aşğıâ')))
   .finally(() => openLink() || open(SOURCES[0].id, el('dil').value));
+
+/* ---------- working without a connection ---------- */
+
+if (!isFile && 'serviceWorker' in navigator) {
+  window.addEventListener('load', async () => {
+    try {
+      await navigator.serviceWorker.register('/sw.js');
+      const {active} = await navigator.serviceWorker.ready;
+      // The hadiths are a few megabytes, so they are kept a little later, and not for someone who asked their browser to save data.
+      if (!navigator.connection?.saveData) setTimeout(() => active.postMessage({keep: SOURCES.flatMap(filesOf)}), 5000);
+    } catch {
+      // The site works the same, only not offline.
+    }
+  });
+}

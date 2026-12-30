@@ -89,7 +89,7 @@ const makeCanvas = (width, height) => {
   Object.defineProperty(context, 'font', {get: () => own.get.call(context), set: value => own.set.call(context, value.replace(/Aleo(, Amiri)?$/, 'Aleo, AleoExt$1'))});
   return canvas;
 };
-const {textOf, SOURCES, THEMES, setLanguage, filesOf, parseLine, parseHadiths, searchHadiths, paginate, draw, reference, fileName} = globalThis.ayetCekirdek(makeCanvas);
+const {textOf, SOURCES, THEMES, setLanguage, filesOf, extrasOf, parseLine, parseHadiths, searchHadiths, paginate, draw, reference, fileName} = globalThis.ayetCekirdek(makeCanvas);
 
 const system = process.env.LC_ALL || process.env.LANG || Intl.DateTimeFormat().resolvedOptions().locale;
 const tongue = v.dil || (/^tr/i.test(system) ? 'tr' : 'en');
@@ -133,6 +133,7 @@ for (const word of positionals) {
   if (last >= 0 && /^\d+(-\d+)?$/.test(word) && !/[\s:]\d/.test(requests[last])) requests[last] += ` ${word}`;
   else requests.push(word);
 }
+if (!book) extrasOf(options).forEach(run);
 const ranges = book ? parseHadiths(positionals.join(' '), book.id) : requests.map(parseLine);
 if (v.metin) {
   if (!book || ranges.length !== 1) fail('--metin yalnız tek hadisle kullanılır');

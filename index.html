@@ -18,14 +18,27 @@
 <meta property="og:image" content="/onizleme.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=36">
+<link rel="apple-touch-icon" href="simge-180.png">
+<link rel="stylesheet" href="style.css?v=39">
 </head>
 <body>
+<script>
+  // Decided before anything is painted. On a phone the card comes first and the form opens with a tap.
+  try { var form = localStorage.getItem('form'); } catch (error) { /* private window */ }
+  if (form ? form === 'kapali' : innerWidth <= 800) document.body.classList.add('kapali');
+</script>
 <aside>
   <header>
     <h1 data-t="name"></h1>
-    <select id="dil" aria-label="Dil / Language"><option value="tr">Türkçe</option><option value="en">English</option></select>
+    <span class="bayrak">
+      <svg id="bayrak-tr" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#e30a17"/><circle cx="11" cy="10" r="5" fill="#fff"/><circle cx="12.3" cy="10" r="4" fill="#e30a17"/><path fill="#fff" d="M14.2 10l4.6 1.5-2.8-3.9v4.8l2.8-3.9z"/></svg>
+      <svg id="bayrak-en" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#012169"/><path d="M0 0l30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0l30 20M30 0L0 20" stroke="#c8102e" stroke-width="1.6"/><path d="M15 0v20M0 10h30" stroke="#fff" stroke-width="6.6"/><path d="M15 0v20M0 10h30" stroke="#c8102e" stroke-width="4"/></svg>
+      <select id="dil" aria-label="Dil / Language"><option value="tr">Türkçe</option><option value="en">English</option></select>
+    </span>
+    <button id="formKapat" type="button" data-a="hideForm">‹</button>
   </header>
+  <button id="formOzet" type="button" aria-controls="form"></button>
+  <div id="form">
 
   <label for="kaynak" data-t="source"></label>
   <select id="kaynak"></select>
@@ -85,9 +98,11 @@
     <label for="imza" data-t="footer"></label>
     <input id="imza" type="text" data-p="footerHint">
   </details>
+  </div>
 </aside>
 <main>
   <div id="ust">
+    <button id="formAc" type="button" data-t="showForm"></button>
     <p id="ozet" role="status"></p>
     <div id="cubuk">
       <button id="okuAc" type="button" data-a="read"><svg viewBox="0 0 24 18" width="22" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="1" width="22" height="16" rx="2"/></svg></button>
@@ -124,9 +139,9 @@
   </footer>
 </dialog>
 <p id="bildirim" role="status" hidden></p>
-<script src="cekirdek.js?v=36"></script>
-<script src="metinler.js?v=36"></script>
-<script src="app.js?v=36"></script>
-<script src="okuma.js?v=36"></script>
+<script src="cekirdek.js?v=39"></script>
+<script src="metinler.js?v=39"></script>
+<script src="app.js?v=39"></script>
+<script src="okuma.js?v=39"></script>
 </body>
 </html>
