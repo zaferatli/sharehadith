@@ -332,7 +332,7 @@ const render = async (early = false) => {
 /* ---------- source and language ---------- */
 
 /** Raised whenever the files change, so browsers do not go on using the ones they kept. The same number is in index.html. */
-const VERSION = 39;
+const VERSION = 40;
 const loaded = new Map();
 const finished = new Set();
 /** Loaded with a script tag, which unlike fetch also works when the page is opened as a file. */
@@ -665,18 +665,3 @@ el('dil').value = firstLanguage();
 /** Canvas does not wait for fonts, so they are loaded before the first drawing. */
 Promise.all(['40px "Amiri Quran"', '40px Amiri', '400 40px Aleo', '700 40px Aleo'].map(font => document.fonts.load(font, 'بِسْمِ ﷺ Aşğıâ')))
   .finally(() => openLink() || open(SOURCES[0].id, el('dil').value));
-
-/* ---------- working without a connection ---------- */
-
-if (!isFile && 'serviceWorker' in navigator) {
-  window.addEventListener('load', async () => {
-    try {
-      await navigator.serviceWorker.register('/sw.js');
-      const {active} = await navigator.serviceWorker.ready;
-      // The hadiths are a few megabytes, so they are kept a little later, and not for someone who asked their browser to save data.
-      if (!navigator.connection?.saveData) setTimeout(() => active.postMessage({keep: SOURCES.flatMap(filesOf)}), 5000);
-    } catch {
-      // The site works the same, only not offline.
-    }
-  });
-}
