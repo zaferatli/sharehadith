@@ -132,7 +132,13 @@ let touched = false;
 /** Keeps the address on what is shown, so copying it from the browser works too. A first visit keeps its plain address. */
 const writeAddress = () => {
   const request = shortRequest();
-  if (touched && request) history.replaceState(history.state, '', linkTo(request));
+  if (!touched || !request) return;
+  history.replaceState(history.state, '', linkTo(request));
+  if (shown.length > 0) document.title = `${reference({...shown[0].page, parts: 0})} | ${t().name}`;
+  if (isFile) return;
+  // The same card in other colours is one page to a search engine.
+  const canonical = document.querySelector('link[rel=canonical]') ?? document.head.appendChild(Object.assign(document.createElement('link'), {rel: 'canonical'}));
+  canonical.href = `${location.origin}${location.pathname}?lang=${language}`;
 };
 
 const shareLink = async (request, title) => {
@@ -286,7 +292,7 @@ const render = async () => {
 /* ---------- source and language ---------- */
 
 /** Raised whenever the files change, so browsers do not go on using the ones they kept. The same number is in index.html. */
-const VERSION = 16;
+const VERSION = 17;
 const loaded = new Map();
 /** Loaded with a script tag, which unlike fetch also works when the page is opened as a file. */
 const load = file => {
@@ -306,6 +312,10 @@ const label = () => {
   const words = t();
   document.documentElement.lang = language;
   document.title = words.name;
+  // The text pages only exist on the published site.
+  el('metinSayfalari').hidden = isFile;
+  el('sureler').href = language === 'tr' ? '/sure' : '/en/surah';
+  el('bolumler').href = language === 'tr' ? '/hadis/buhari' : '/en/hadith/bukhari';
   for (const item of document.querySelectorAll('[data-t]')) item.textContent = words[item.dataset.t];
   for (const item of document.querySelectorAll('[data-p]')) item.placeholder = words[item.dataset.p];
   for (const item of document.querySelectorAll('[data-a]')) item.setAttribute('aria-label', words[item.dataset.a]);

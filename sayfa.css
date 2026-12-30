@@ -1,0 +1,20 @@
+@font-face{font-family:"Amiri Quran";src:url(/fonts/amiri-quran.woff2);font-display:swap}
+@font-face{font-family:Amiri;src:url(/fonts/amiri.woff2);font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.6 system-ui,sans-serif;color:#1f2a24;background:#fdf8ea}
+header,main,footer{max-width:760px;margin:auto;padding:16px 20px}
+header{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+a{color:#14532d}
+header>a{font-weight:700;text-decoration:none}
+h1{font-size:30px;line-height:1.25;margin:16px 0 8px}
+.item{padding:22px 0;border-top:1px solid #dccfa8;scroll-margin-top:8px}
+.item h2{font-size:16px;margin:0 0 8px}
+.item p{margin:0 0 10px;overflow-wrap:anywhere}
+[lang=ar]{font:28px/2 "Amiri Quran",serif;color:#8f1c25;text-align:right}
+.hadis [lang=ar]{font:25px/1.8 Amiri,serif}
+.okunus{color:#6b4a2b}
+.liste{columns:2;column-gap:32px;padding-left:22px}
+.liste li{margin-bottom:8px;break-inside:avoid}
+nav.gez{display:flex;justify-content:space-between;gap:16px;padding:20px 0;border-top:1px solid #dccfa8}
+footer{color:#5b675f;font-size:14px;border-top:1px solid #dccfa8}
+@media(max-width:560px){.liste{columns:1}h1{font-size:25px}}

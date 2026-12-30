@@ -10,7 +10,14 @@
   // Links look like /2/6018, so on a web server every file is addressed from the root. Opened as a file there is no root.
   if (location.protocol !== 'file:') document.write('<base href="/">');
 </script>
-<link rel="stylesheet" href="style.css?v=16">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Share Quran Hadith">
+<meta property="og:title" content="Share Quran Hadith">
+<meta property="og:description" content="Ayet ve hadislerden paylaşılabilir görseller. Turn Quran verses and hadiths into shareable cards.">
+<meta property="og:image" content="/onizleme.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 <aside>
@@ -92,6 +99,7 @@
   <footer id="uyari">
     <p data-t="disclaimer"></p>
     <p><span data-t="contact"></span> <a id="posta" href="mailto:zaferr@protonmail.com">zaferr@protonmail.com</a> · <a href="https://github.com/zaferatli/sharehadith" target="_blank" rel="noopener" data-t="sourceCode"></a></p>
+    <p id="metinSayfalari" hidden><a id="sureler" data-t="allSurahs"></a> · <a id="bolumler" data-t="allChapters"></a></p>
   </footer>
 </main>
 <dialog id="okuma">
@@ -108,9 +116,9 @@
   </footer>
 </dialog>
 <p id="bildirim" role="status" hidden></p>
-<script src="cekirdek.js?v=16"></script>
-<script src="metinler.js?v=16"></script>
-<script src="app.js?v=16"></script>
-<script src="okuma.js?v=16"></script>
+<script src="cekirdek.js?v=17"></script>
+<script src="metinler.js?v=17"></script>
+<script src="app.js?v=17"></script>
+<script src="okuma.js?v=17"></script>
 </body>
 </html>
