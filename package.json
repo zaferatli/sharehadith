@@ -1,5 +1,5 @@
 {
-  "name": "nurcards",
+  "name": "sharehadith",
   "private": true,
   "type": "module",
   "bin": {
@@ -12,6 +12,6 @@
   "description": "Turns Quran verses and hadiths into shareable cards / Ayet ve hadislerden paylaşılabilir görseller",
   "scripts": {
     "build": "node yayin-hazirla.mjs",
-    "yayinla": "npm run build && npx wrangler@4 pages deploy dist --project-name nurcards --branch main"
+    "yayinla": "npm run build && npx wrangler@4 pages deploy dist --project-name sharehadith --branch main"
   }
 }
