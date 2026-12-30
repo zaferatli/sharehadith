@@ -301,8 +301,8 @@ const render = async () => {
   shown = cards;
   el('hata').textContent = errors.join('\n');
   el('kartlar').replaceChildren(...shown.map(cardOf));
-  // A single card has these buttons right under it.
-  el('cubuk').classList.toggle('tek', shown.length < 2);
+  // A single card needs its buttons only once: under the card on a wide screen, in the bottom bar on a phone.
+  for (const id of ['cubuk', 'kartlar']) el(id).classList.toggle('tek', shown.length < 2);
   // The order only shows when a card holds several verses; without a word of explanation the setting looks broken.
   el('duzenNot').hidden = !isQuran() || el('duzen').value === 'bolum' || shown.length < 2 || shown.some(({page}) => page.to > page.from);
   el('ozet').textContent = shown.length > 0 ? t().count(shown.length) : isQuran() ? t().emptyQuran : t().emptyHadith;
@@ -315,7 +315,7 @@ const render = async () => {
 /* ---------- source and language ---------- */
 
 /** Raised whenever the files change, so browsers do not go on using the ones they kept. The same number is in index.html. */
-const VERSION = 35;
+const VERSION = 36;
 const loaded = new Map();
 /** Loaded with a script tag, which unlike fetch also works when the page is opened as a file. */
 const load = file => {
