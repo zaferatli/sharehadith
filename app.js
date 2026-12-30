@@ -33,7 +33,7 @@ const isQuran = () => source.id === 'kuran';
 const SPLITS = {kuran: 'teksayfa', other: 'sigdir'};
 const freshSplit = id => SPLITS[id] ?? SPLITS.other;
 const splits = {};
-const requests = {kuran: 'Fatiha', bukhari: '6018'};
+const requests = {kuran: 'Fatiha 1-7', bukhari: '6018'};
 /** Corrected translations, by hadith number, until the source or the language changes. */
 const edits = new Map();
 
@@ -302,7 +302,7 @@ const render = async () => {
 /* ---------- source and language ---------- */
 
 /** Raised whenever the files change, so browsers do not go on using the ones they kept. The same number is in index.html. */
-const VERSION = 22;
+const VERSION = 23;
 const loaded = new Map();
 /** Loaded with a script tag, which unlike fetch also works when the page is opened as a file. */
 const load = file => {
