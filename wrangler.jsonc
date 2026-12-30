@@ -1,0 +1,14 @@
+{
+  "name": "sharehadith",
+  "compatibility_date": "2026-12-17",
+  // Only files are served, no code runs, so every request stays free. Addresses such as /2/6018 fall back to index.html.
+  "assets": {"directory": "./dist", "not_found_handling": "single-page-application"},
+  "routes": [
+    {"pattern": "sharehadith.org", "custom_domain": true},
+    {"pattern": "www.sharehadith.org", "custom_domain": true},
+    {"pattern": "hadispaylas.org", "custom_domain": true},
+    {"pattern": "www.hadispaylas.org", "custom_domain": true}
+  ],
+  "workers_dev": false,
+  "preview_urls": false
+}

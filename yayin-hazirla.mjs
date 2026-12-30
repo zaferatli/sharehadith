@@ -11,5 +11,5 @@ for (const name of ['index.html', 'style.css', 'app.js', 'okuma.js', 'cekirdek.j
 writeFileSync('dist/_headers', ['/data.js', '/hadis/*', '/dil/*', '/fonts/*'].map(path => `${path}\n  Cache-Control: public, max-age=31536000, immutable\n`).join('\n'));
 // Previews need full addresses, which only the published copy knows.
 const {url} = JSON.parse(readFileSync('site.json', 'utf8'));
-writeFileSync('dist/index.html', readFileSync('index.html', 'utf8').replaceAll('content="/onizleme.png"', `content="${url}/onizleme.png"`));
+writeFileSync('dist/index.html', readFileSync('index.html', 'utf8').replaceAll('content="/onizleme.png"', `content="${url}/onizleme.png"`).replace('property="og:url" content="/"', `property="og:url" content="${url}/"`));
 console.log(`dist/ hazır, ${writePages()} metin sayfası (${url})`);

@@ -17,6 +17,8 @@ const remember = (key, value) => {
 const firstLanguage = () => {
   const chosen = remember('dil');
   if (chosen === 'tr' || chosen === 'en') return chosen;
+  // The Turkish address is itself a choice of language.
+  if (location.hostname.endsWith('hadispaylas.org')) return 'tr';
   return (navigator.languages ?? [navigator.language]).map(item => item.slice(0, 2)).find(item => item === 'tr' || item === 'en') ?? 'en';
 };
 
@@ -143,7 +145,9 @@ const writeAddress = () => {
   if (isFile) return;
   // The same card in other colours is one page to a search engine.
   const canonical = document.querySelector('link[rel=canonical]') ?? document.head.appendChild(Object.assign(document.createElement('link'), {rel: 'canonical'}));
-  canonical.href = `${location.origin}${location.pathname}?lang=${language}`;
+  // The site answers at more than one address; the published page names the main one.
+  const main = document.querySelector('meta[property="og:url"]').content;
+  canonical.href = `${main.startsWith('http') ? main.replace(/\/$/, '') : location.origin}${location.pathname}?lang=${language}`;
 };
 
 const shareLink = async (request, title) => {
@@ -311,7 +315,7 @@ const render = async () => {
 /* ---------- source and language ---------- */
 
 /** Raised whenever the files change, so browsers do not go on using the ones they kept. The same number is in index.html. */
-const VERSION = 34;
+const VERSION = 35;
 const loaded = new Map();
 /** Loaded with a script tag, which unlike fetch also works when the page is opened as a file. */
 const load = file => {

@@ -21,7 +21,7 @@ hadis 6018
 ayet --help
 ```
 
-Yayına alma: `npm run yayinla` (Cloudflare Pages).
+Yayına alma: `npm run yayinla` (Cloudflare Workers).
 
 ## Hata olabilir
 
