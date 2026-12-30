@@ -29,6 +29,10 @@ let background = null;
 const t = () => window.METINLER[language];
 const isQuran = () => source.id === 'kuran';
 /** What each source starts with: al-Fatiha, and the hadith on neighbours and guests. */
+/** Verses start together on one card; a long hadith is easier to share over several. Each source keeps its own choice. */
+const SPLITS = {kuran: 'teksayfa', other: 'sigdir'};
+const freshSplit = id => SPLITS[id] ?? SPLITS.other;
+const splits = {};
 const requests = {kuran: 'Fatiha', bukhari: '6018'};
 /** Corrected translations, by hadith number, until the source or the language changes. */
 const edits = new Map();
@@ -122,7 +126,7 @@ const shortRequest = () => {
 const linkTo = request => {
   const settings = new URLSearchParams({lang: language});
   for (const [name, id] of Object.entries(LINKED)) {
-    if (valueOf(id) !== FRESH[id]) settings.set(name, valueOf(id).slice(0, 80));
+    if (valueOf(id) !== (id === 'bolme' ? freshSplit(source.id) : FRESH[id])) settings.set(name, valueOf(id).slice(0, 80));
   }
   const route = `/${source.no}/${request}?${settings}`;
   return isFile ? `${location.href.split('#')[0]}#${route}` : `${location.origin}${route}`;
@@ -179,11 +183,12 @@ const readLink = () => {
   if (!book) return null;
   const parts = new URLSearchParams(query ?? '');
   for (const [name, field] of Object.entries(LINKED)) {
-    const value = parts.get(name) ?? FRESH[field];
+    const value = parts.get(name) ?? (field === 'bolme' ? freshSplit(book.id) : FRESH[field]);
     const item = el(field);
     if (item.type === 'checkbox') item.checked = value === '1';
     else if (item.tagName !== 'SELECT' || [...item.options].some(option => option.value === value)) item.value = value;
   }
+  splits[book.id] = el('bolme').value;
   const request = match[2].replace(/\/$/, '');
   requests[book.id] = book.id === 'kuran' ? request.replaceAll('/', ':').split(',').filter(Boolean).join('\n') : request.split(',').filter(Boolean).join(', ');
   const asked = parts.get('lang') ?? parts.get('lan');
@@ -261,7 +266,11 @@ const render = async () => {
   const errors = asked.flatMap(item => item.error ?? []);
   const anything = o.arabic || o.meal || (o.reading && isQuran());
   if (!anything) errors.push(t().needText);
-  const pages = anything ? asked.filter(item => !item.error).flatMap(range => paginate(range, o)) : [];
+  const pages = anything ? asked.filter(item => !item.error).flatMap(range => {
+    const whole = paginate(range, o);
+    // A whole long surah does not fit on any one card, so it is split instead of refused.
+    return whole[0]?.error && o.whole && isQuran() ? paginate(range, {...o, whole: false}) : whole;
+  }) : [];
   errors.push(...pages.flatMap(page => page.error ?? []));
   const cards = [];
   for (const page of pages.filter(item => !item.error)) {
@@ -293,7 +302,7 @@ const render = async () => {
 /* ---------- source and language ---------- */
 
 /** Raised whenever the files change, so browsers do not go on using the ones they kept. The same number is in index.html. */
-const VERSION = 21;
+const VERSION = 22;
 const loaded = new Map();
 /** Loaded with a script tag, which unlike fetch also works when the page is opened as a file. */
 const load = file => {
@@ -371,7 +380,10 @@ el('resimSil').onclick = () => {
 const verseCount = () => window.KURAN.okunus[el('sure').value - 1].length;
 
 const open = async (id, nextLanguage) => {
-  if (ready) requests[source.id] = el('istek').value;
+  if (ready) {
+    requests[source.id] = el('istek').value;
+    splits[source.id] = el('bolme').value;
+  }
   turn += 1;
   ready = false;
   language = nextLanguage;
@@ -379,7 +391,7 @@ const open = async (id, nextLanguage) => {
   setLanguage(language);
   edits.clear();
   label();
-  if (!isQuran() && el('bolme').value === 'tek') el('bolme').value = 'sigdir';
+  el('bolme').value = splits[id] ?? freshSplit(id);
   el('istek').value = isQuran() ? requests[id] : onlyNumbers(requests[id] ?? '1');
   // A phone opens its number pad for hadiths; surahs can also be written by name.
   el('istek').inputMode = isQuran() ? 'text' : 'decimal';
