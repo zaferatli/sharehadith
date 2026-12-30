@@ -2,6 +2,9 @@
 Kullanım: python3 ingilizce-hazirla.py <quran.com çeviri 20> <quran-json en> <okunuş ara-quran-la1> <eng-bukhari> <çıktı klasörü>
 """
 import html,json,re,sys
+import os
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from noktalama import close
 saheeh,chapters,reading,hadith,out=sys.argv[1:]
 C=json.load(open(chapters)); counts=[len(s['verses']) for s in C]
 flat=[re.sub(r'\s+',' ',html.unescape(re.sub(r'<sup[^>]*>.*?</sup>','',t['text']))).strip() for t in json.load(open(saheeh))['translations']]
@@ -15,7 +18,7 @@ open(out+'/kuran-en.js','w').write('window.KURAN_EN='+dump({'names':[s['translit
 def clean(t):
     t=re.sub(r'\s*\(\s*[Ss]ee [Hh]adith[^)]*\)?\.?\s*$','',re.sub(r'\s+',' ',t)).strip()
     t=re.sub(r'(Narrated [^:]{2,60}):(?=\S)','\\1: ',t).replace('`',"'")
-    return t+'"' if t.count('"')%2 else t
+    return close(t)
 T={('%g'%h['hadithnumber']):clean(h['text']) for h in json.load(open(hadith))['hadiths'] if h['text'].strip()}
 open(out+'/bukhari-en.js','w').write('(window.HADIS_EN??={}).bukhari='+dump(T)+';\n')
 print(len(flat),'ayet,',len(T),'hadis |',meal[13][39],'|',meal[111][0],'|',okunus[0][0],'|',T['6018'][-160:])

@@ -256,6 +256,12 @@ const cardOf = card => {
   return figure;
 };
 
+/** canvas.toBlob waits for an idle moment, which can cost a second per card; this encodes at once. */
+const pngOf = canvas => {
+  const text = atob(canvas.toDataURL('image/png').split(',')[1]);
+  return new Blob([Uint8Array.from(text, letter => letter.charCodeAt(0))], {type: 'image/png'});
+};
+
 let turn = 0;
 const render = async () => {
   if (!ready) return;
@@ -276,7 +282,9 @@ const render = async () => {
   const cards = [];
   for (const page of pages.filter(item => !item.error)) {
     const canvas = draw(page, o);
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    const blob = pngOf(canvas);
+    // Lets the page breathe between cards and a newer request take over.
+    await new Promise(resolve => setTimeout(resolve));
     // Something else was asked for meanwhile; that drawing takes over.
     if (mine !== turn) {
       cards.forEach(card => URL.revokeObjectURL(card.url));
@@ -303,7 +311,7 @@ const render = async () => {
 /* ---------- source and language ---------- */
 
 /** Raised whenever the files change, so browsers do not go on using the ones they kept. The same number is in index.html. */
-const VERSION = 27;
+const VERSION = 32;
 const loaded = new Map();
 /** Loaded with a script tag, which unlike fetch also works when the page is opened as a file. */
 const load = file => {
@@ -485,6 +493,46 @@ el('istek').addEventListener('input', () => {
   const caret = onlyNumbers(box.value.slice(0, box.selectionStart)).length;
   box.value = onlyNumbers(box.value);
   box.setSelectionRange(caret, caret);
+});
+
+/** Asks for everything between two verses of one surah, or between two hadiths, and shows it. */
+const ask = (first, last) => {
+  const [from, to] = first.hadith ? [first.number, last.number] : [first.from, last.from];
+  // Numbers such as 402.2 can stand alone but not end a range.
+  const range = to > from ? `${Math.floor(from)}-${Math.floor(to)}` : String(from);
+  el('istek').value = first.hadith ? range : `${(language === 'en' ? window.KURAN_EN : window.KURAN).names[first.surah - 1]} ${range}`;
+  touched = true;
+  void render();
+};
+
+/** Moves on by as much as is shown now: 1-7 is followed by the next seven, 6018 by 6019. A surah's end is never crossed in one step. */
+const turnPage = step => {
+  const lines = el('istek').value.split('\n').filter(line => line.trim());
+  const asked = (isQuran() ? lines.map(parseLine) : lines.flatMap(line => parseHadiths(line, source.id))).filter(item => !item.error);
+  if (asked.length === 0) return;
+  const all = readerOf(source.id);
+  const at = index => all.at(index, options()).page;
+  const [start, end] = [all.indexOf(asked[0]), isQuran() ? all.indexOf({...asked.at(-1), from: asked.at(-1).to}) : all.indexOf(asked.at(-1))];
+  const size = isQuran() ? asked.at(step > 0 ? -1 : 0).to - asked.at(step > 0 ? -1 : 0).from + 1 : Math.min(end - start + 1, asked.length);
+  const near = step > 0 ? end + 1 : start - 1;
+  if (near < 0 || near >= all.count) return;
+  let far = near;
+  const room = index => index >= 0 && index < all.count && (!isQuran() || at(index).surah === at(near).surah);
+  while (Math.abs(far - near) + 1 < size && room(far + step)) far += step;
+  ask(at(Math.min(near, far)), at(Math.max(near, far)));
+};
+document.addEventListener('keydown', event => {
+  const step = {ArrowLeft: -1, ArrowRight: 1}[event.key];
+  // Reading mode has its own arrows.
+  if (!step || !ready || el('okuma').open || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const field = event.target;
+  if (field.type === 'range' || field.type === 'number') return;
+  const typing = field.tagName === 'TEXTAREA' || ['text', 'search'].includes(field.type);
+  // While typing the arrows move the caret; once it has nowhere left to go they turn the page.
+  if (typing && (field.selectionStart !== field.selectionEnd || field.selectionStart !== (step > 0 ? field.value.length : 0))) return;
+  event.preventDefault();
+  turnPage(step);
+  if (field === el('istek')) field.setSelectionRange(...(step > 0 ? [field.value.length, field.value.length] : [0, 0]));
 });
 
 /** One verse per card and an order for several verses rule each other out, so choosing either gives up the other. */

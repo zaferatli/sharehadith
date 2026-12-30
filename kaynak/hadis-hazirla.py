@@ -3,6 +3,9 @@ Kullanım: python3 hadis-hazirla.py <id> "<Ad>" <arapça.json> <türkçe.json> <
 Kaynak: github.com/fawazahmed0/hadith-api, editions/ara-<id>.min.json ve tur-<id>.min.json
 """
 import json,re,sys
+import os
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from noktalama import close
 book,name,ara,tur,sections,out=sys.argv[1:]
 load=lambda f:{h['hadithnumber']:h['text'] for h in json.load(open(f))['hadiths']}
 A,T=load(ara),load(tur)
@@ -29,7 +32,9 @@ def turkish(t,n):
     if m: t=t[:m.start()]
     for a,b in SCAN: t=re.sub(a,b,t)
     t=re.sub(r'^<|<[;.]*(?=\s)','',re.sub(r'\s+',' ',t)).strip().rstrip('( ')
-    return t
+    # What is left hanging after the last sentence: a stray "Tekrar", dashes, commas.
+    t=re.sub(r'(?:[\s;,]|-{2,}|(?<=[.!?\x22])\s*Tekrar\w*\.?|(?<=[\x22»”])\s*\.(?=\s*[;,]))+$','',t)
+    return close(t)
 def arabic(t):
     t=re.sub(r'[\u200e\u200f\ufeff\u200c]','',t).replace('ـ','')
     t=re.sub(r'\s+',' ',t).strip()

@@ -3,6 +3,8 @@
 
 let reader = null;
 let place = 0;
+/** Where this reading began; closing without having moved leaves the page as it was. */
+let began = 0;
 const placeKey = () => `oku-${source.id}`;
 const savedPlace = () => {
   const saved = remember(placeKey());
@@ -37,6 +39,7 @@ const startReading = index => {
   // Gives the phone's back button something to close, instead of leaving the site.
   history.pushState({okuma: true}, '');
   showPlace(index);
+  began = place;
   el('okuMetin').focus();
 };
 
@@ -78,10 +81,7 @@ for (const [id, name] of [['okuArapca', 'arabic'], ['okuOkunus', 'reading'], ['o
 el('okuPaylas').onclick = async () => {
   const o = options();
   const pages = paginate(current(), {...o, single: false}).filter(page => !page.error);
-  const cards = await Promise.all(pages.map(async page => {
-    const canvas = draw(page, o);
-    return {page, blob: await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))};
-  }));
+  const cards = pages.map(page => ({page, blob: pngOf(draw(page, o))}));
   if (cards.length > 0) await shareCards(cards);
 };
 el('okuKopyala').onclick = () => {
@@ -92,8 +92,17 @@ el('okuLink').onclick = () => {
   void shareLink(requestOf(page), reference(page));
 };
 el('okuKapat').onclick = () => el('okuma').close();
+/** The page behind follows the reading: the verse or hadith one stopped at is the one shown there. */
+const followReading = () => {
+  if (place === began) return;
+  const {page} = reader.at(place, options());
+  ask(page, page);
+  if (matchMedia('(max-width: 800px)').matches) document.querySelector('main').scrollIntoView();
+};
+
 let leaving = false;
 el('okuma').addEventListener('close', () => {
+  followReading();
   if (history.state?.okuma) {
     leaving = true;
     history.back();
