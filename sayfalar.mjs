@@ -3,7 +3,7 @@ import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {dirname} from 'node:path';
 
 const SITE = JSON.parse(readFileSync('site.json', 'utf8')).url;
-const NAME = 'Share Quran Hadith';
+const NAMES = {tr: "Kur'an ve Hadis Paylaş", en: 'Share Quran Hadith'};
 const PER_PAGE = 50;
 globalThis.window = globalThis;
 for (const file of ['data.js', 'dil/kuran-en.js', 'hadis/bukhari.js', 'dil/bukhari-en.js']) (0, eval)(readFileSync(file, 'utf8'));
@@ -36,7 +36,7 @@ const write = (page, twin) => {
 ${Object.entries(alternates).map(([lang, path]) => `<link rel="alternate" hreflang="${lang}" href="${url(path)}">`).join('\n')}
 <link rel="alternate" hreflang="x-default" href="${url(alternates.en)}">
 <meta property="og:type" content="article">
-<meta property="og:site_name" content="${NAME}">
+<meta property="og:site_name" content="${NAMES[page.lang]}">
 <meta property="og:title" content="${escape(page.title)}">
 <meta property="og:description" content="${escape(page.description)}">
 <meta property="og:url" content="${url(page.path)}">
@@ -47,7 +47,7 @@ ${Object.entries(alternates).map(([lang, path]) => `<link rel="alternate" hrefla
 <script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
 </head>
 <body>
-<header><a href="/">${NAME}</a><span><a href="/${w.surahList}">${w.surahs}</a> · <a href="/${w.chapterList}">${w.chapters}</a> · <a href="/${twin.path}" hreflang="${twin.lang}">${w.other}</a></span></header>
+<header><a href="/">${NAMES[page.lang]}</a><span><a href="/${w.surahList}">${w.surahs}</a> · <a href="/${w.chapterList}">${w.chapters}</a> · <a href="/${twin.path}" hreflang="${twin.lang}">${w.other}</a></span></header>
 <main>
 <h1>${escape(page.heading)}</h1>
 <p>${escape(page.intro)}</p>
@@ -78,7 +78,7 @@ const surahPages = lang => {
       title: en ? `${heading} (${s + 1}): Arabic, transliteration and English` : `${heading}: Arapça, Türkçe okunuşu ve meali`,
       description: brief(en ? `${heading}, ${count} verses, in Arabic with transliteration and English translation. ${meal[s][0]}` : `${heading}, ${count} ayet. Arapça yazılışı, Türkçe okunuşu ve meali. ${meal[s][0]}`),
       intro: en ? `Surah ${s + 1} of the Quran, ${count} verses. Arabic text, transliteration and the Saheeh International translation.` : `Kur'an'ın ${s + 1}. suresi, ${count} ayet. Arapça metin, Türkçe okunuş ve Diyanet Vakfı meali.`,
-      trail: [[NAME, ''], [w.surahs, w.surahList], [heading, path]],
+      trail: [[NAMES[lang], ''], [w.surahs, w.surahList], [heading, path]],
       body: meal[s].map((text, v) => `<section class="item" id="${v + 1}"><h2>${en ? `Verse ${v + 1}` : `${v + 1}. ayet`} · <a href="/1/${s + 1}/${v + 1}?lang=${lang}" rel="nofollow">${w.card}</a></h2>
 <p lang="ar" dir="rtl">${escape(KURAN.ar.sade[s][v])}</p>
 <p class="okunus">${escape(okunus[s][v].charAt(0).toLocaleUpperCase(lang) + okunus[s][v].slice(1))}</p>
@@ -107,7 +107,7 @@ const chapterPages = lang => {
         title: en ? `${name} hadiths, Sahih al-Bukhari ${from}-${to}` : `${name} hadisleri, Buhârî ${from}-${to}`,
         description: brief(en ? `${rows.length} hadiths on ${name} from Sahih al-Bukhari, in Arabic and English. ${first}` : `Sahîh-i Buhârî'nin ${name} bölümünden ${rows.length} hadis, Arapçası ve Türkçesi. ${first}`),
         intro: en ? `Book ${index + 1} of Sahih al-Bukhari, hadiths ${from} to ${to}, in Arabic and English.` : `Sahîh-i Buhârî'nin ${index + 1}. bölümü, ${from}-${to} numaralı hadisler, Arapça ve Türkçe.`,
-        trail: [[NAME, ''], [w.chapters, w.chapterList], [heading, path]],
+        trail: [[NAMES[lang], ''], [w.chapters, w.chapterList], [heading, path]],
         body: `<div class="hadis">${part.map(row => `<section class="item" id="${row[0]}"><h2>${book} ${row[0]} · <a href="/2/${row[0]}?lang=${lang}" rel="nofollow">${w.card}</a></h2>
 ${row[1] ? `<p lang="ar" dir="rtl">${escape(row[1])}</p>` : ''}
 ${text(row) ? `<p>${escape(text(row))}</p>` : ''}</section>`).join('\n')}</div>`,
@@ -117,7 +117,7 @@ ${text(row) ? `<p>${escape(text(row))}</p>` : ''}</section>`).join('\n')}</div>`
 };
 
 const listPage = (lang, path, heading, title, intro, pages) => ({
-  lang, path, heading, title, description: brief(intro), intro, trail: [[NAME, ''], [heading, path]],
+  lang, path, heading, title, description: brief(intro), intro, trail: [[NAMES[lang], ''], [heading, path]],
   body: `<ol class="liste">${pages.filter(page => !/\((?!1\/)\d+\/\d+\)$/.test(page.heading)).map(page => `<li><a href="/${page.path}">${escape(page.heading.replace(/^(Buhârî|Sahih al-Bukhari): /, '').replace(/ \(1\/\d+\)$/, ''))}</a></li>`).join('')}</ol>`,
 });
 

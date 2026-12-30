@@ -292,7 +292,7 @@ const render = async () => {
 /* ---------- source and language ---------- */
 
 /** Raised whenever the files change, so browsers do not go on using the ones they kept. The same number is in index.html. */
-const VERSION = 17;
+const VERSION = 18;
 const loaded = new Map();
 /** Loaded with a script tag, which unlike fetch also works when the page is opened as a file. */
 const load = file => {
@@ -489,8 +489,6 @@ document.querySelector('aside').addEventListener('input', event => {
   timer = setTimeout(event.target.id === 'ara' ? search : () => void render(), 250);
 });
 
-// A phone shows the cards first; the appearance settings open with a tap.
-if (matchMedia('(max-width: 800px)').matches) el('ayarlar').open = false;
 el('dil').value = firstLanguage();
 /** Canvas does not wait for fonts, so they are loaded before the first drawing. */
 Promise.all(['40px "Amiri Quran"', '40px Amiri', '400 40px Aleo', '700 40px Aleo'].map(font => document.fonts.load(font, 'بِسْمِ ﷺ Aşğıâ')))

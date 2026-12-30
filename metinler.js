@@ -2,7 +2,7 @@
 /** Everything the page itself says, in both languages. */
 window.METINLER = {
   tr: {
-    name: 'Share Quran Hadith', source: 'Kaynak', search: 'Hadis ara', searchHint: 'komşu, öfke, ahlak...', pick: 'Listeden seç', surah: 'Sure', first: 'İlk ayet', last: 'Son ayet', add: 'Ekle',
+    name: 'Kur\'an ve Hadis Paylaş', source: 'Kaynak', search: 'Hadis ara', searchHint: 'komşu, öfke, ahlak...', pick: 'Listeden seç', surah: 'Sure', first: 'İlk ayet', last: 'Son ayet', add: 'Ekle',
     look: 'Görünüm', show: 'Görselde neler olsun', arabic: 'Arapça', reading: 'Okunuş', translation: 'Türkçe', section: 'Bölüm adı', allSections: 'Bütün bölümler', chain: 'Rivayet zinciri', basmala: 'Besmele', numbers: 'Ayet numaraları',
     order: 'Düzen', orderParts: 'Bölüm bölüm', orderVerse: 'Meal altında', orderInline: 'Yan yana', split: 'Bölme', splitFit: 'Sığdığı kadar', splitEach: 'Her ayet ayrı', splitOne: 'Hepsi tek sayfa',
     size: 'Boyut', square: 'Kare', portrait: 'Dikey 4:5', story: 'Hikâye 9:16', colour: 'Renk', cream: 'Krem', white: 'Beyaz', green: 'Yeşil', night: 'Gece', translator: 'Meal',
