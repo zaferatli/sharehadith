@@ -1,0 +1,487 @@
+'use strict';
+const el = id => document.getElementById(id);
+const {sectionsOf, readerOf, textOf, SOURCES, THEMES, setLanguage, filesOf, parseLine, parseHadiths, searchHadiths, paginate, draw, reference, fileName, zip} = window.ayetCekirdek((width, height) => Object.assign(document.createElement('canvas'), {width, height}));
+
+/** Remembered between visits; private windows may refuse storage, which is fine. */
+const remember = (key, value) => {
+  try {
+    if (value === undefined) return localStorage.getItem(key);
+    localStorage.setItem(key, value);
+  } catch {
+    // The choice simply lasts until the page is closed.
+  }
+  return null;
+};
+
+/** The visitor's own choice, or else Turkish for a browser that prefers it to English. */
+const firstLanguage = () => {
+  const chosen = remember('dil');
+  if (chosen === 'tr' || chosen === 'en') return chosen;
+  return (navigator.languages ?? [navigator.language]).map(item => item.slice(0, 2)).find(item => item === 'tr' || item === 'en') ?? 'en';
+};
+
+let language = 'tr';
+let source = SOURCES[0];
+let ready = false;
+let shown = [];
+/** The visitor's own picture. It never leaves the page, so links do not carry it either. */
+let background = null;
+const t = () => window.METINLER[language];
+const isQuran = () => source.id === 'kuran';
+const requests = {kuran: '14 31-45', bukhari: '6018'};
+/** Corrected translations, by hadith number, until the source or the language changes. */
+const edits = new Map();
+
+const options = () => ({
+  arabic: el('arapca').checked, reading: el('okunus').checked, meal: el('meal').checked, chain: el('senet').checked, section: el('bolumAdi').checked,
+  besmele: el('besmele').checked, numbers: el('numara').checked, single: el('bolme').value === 'tek', whole: el('bolme').value === 'teksayfa',
+  inline: el('duzen').value === 'yanyana', paired: el('duzen').value === 'ayet', height: Number(el('boyut').value.split('x')[1]), theme: THEMES[el('tema').value],
+  translator: el('mealKim').value, script: el('yazi').value, size: Number(el('olcek').value) / 100, title: el('baslik').value.trim(), footer: el('imza').value.trim(),
+  background, veil: Number(el('perde').value) / 100,
+});
+
+/* ---------- saving and sharing ---------- */
+
+const save = (blob, name) => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+};
+
+let noticeTimer = 0;
+const notify = text => {
+  // An open reading mode covers everything outside it.
+  (el('okuma').open ? el('okuma') : document.body).append(el('bildirim'));
+  el('bildirim').textContent = text;
+  el('bildirim').hidden = false;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { el('bildirim').hidden = true; }, 4000);
+};
+
+const saveCards = async cards => {
+  if (cards.length === 1) {
+    save(cards[0].blob, fileName(cards[0].page));
+    return;
+  }
+  const files = await Promise.all(cards.map(async ({page, blob}, index) => ({name: `${String(index + 1).padStart(2, '0')}-${fileName(page)}`, bytes: new Uint8Array(await blob.arrayBuffer())})));
+  save(new Blob(zip(files), {type: 'application/zip'}), isQuran() ? 'quran.zip' : 'hadith.zip');
+};
+
+/** The share sheet where there is one, then the clipboard, then a download. The pictures are ready beforehand because phones only allow sharing right after a tap. */
+const shareCards = async cards => {
+  const files = cards.map(({page, blob}) => new File([blob], fileName(page), {type: 'image/png'}));
+  if (navigator.canShare?.({files})) {
+    try {
+      await navigator.share({files});
+    } catch (error) {
+      if (error.name !== 'AbortError') notify(t().tooMany);
+    }
+    return;
+  }
+  if (cards.length === 1 && navigator.clipboard?.write && window.ClipboardItem) {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({'image/png': cards[0].blob})]);
+      notify(t().copied);
+      return;
+    } catch {
+      // Not allowed here; the download below still works.
+    }
+  }
+  await saveCards(cards);
+  notify(t().savedInstead);
+};
+
+/* ---------- links ---------- */
+
+/** The settings a link carries, under the names used in it. Only the ones that differ from a fresh page are written. */
+const LINKED = {ar: 'arapca', oku: 'okunus', ceviri: 'meal', senet: 'senet', bolum: 'bolumAdi', besmele: 'besmele', no: 'numara', duzen: 'duzen', bolme: 'bolme', boyut: 'boyut', renk: 'tema', meal: 'mealKim', yazi: 'yazi', olcek: 'olcek', baslik: 'baslik', imza: 'imza'};
+const valueOf = id => (el(id).type === 'checkbox' ? String(Number(el(id).checked)) : el(id).value);
+const FRESH = Object.fromEntries(Object.values(LINKED).map(id => [id, valueOf(id)]));
+
+const isFile = location.protocol === 'file:';
+
+/** What is asked for, written the short way: "14/31-45", "14:31,112:1-4" or "1,8,13". '' when nothing in it is valid. */
+const shortRequest = () => {
+  const lines = el('istek').value.split('\n').filter(line => line.trim());
+  if (!isQuran()) return lines.join(' ').replace(/–/g, '-').replace(/\s*-\s*/g, '-').split(/[\s,]+/).filter(Boolean).join(',');
+  const ranges = lines.map(parseLine).filter(range => !range.error);
+  const short = ({surah, from, to}, mark) => {
+    if (from === 1 && to === window.KURAN.okunus[surah - 1].length) return String(surah);
+    return `${surah}${mark}${from}${to > from ? `-${to}` : ''}`;
+  };
+  return ranges.length === 1 ? short(ranges[0], '/') : ranges.map(range => short(range, ':')).join(',');
+};
+
+/**
+ * "/2/6018?lang=tr": the book's number, what is asked for, then the settings. Opened as a file the same thing goes after a #.
+ * A corrected translation is left out on purpose: a link must not put someone's own words under a hadith's number.
+ */
+const linkTo = request => {
+  const settings = new URLSearchParams({lang: language});
+  for (const [name, id] of Object.entries(LINKED)) {
+    if (valueOf(id) !== FRESH[id]) settings.set(name, valueOf(id).slice(0, 80));
+  }
+  const route = `/${source.no}/${request}?${settings}`;
+  return isFile ? `${location.href.split('#')[0]}#${route}` : `${location.origin}${route}`;
+};
+const requestOf = page => (page.hadith ? String(page.number) : `${page.surah}/${page.from}${page.to > page.from ? `-${page.to}` : ''}`);
+
+let touched = false;
+/** Keeps the address on what is shown, so copying it from the browser works too. A first visit keeps its plain address. */
+const writeAddress = () => {
+  const request = shortRequest();
+  if (touched && request) history.replaceState(history.state, '', linkTo(request));
+};
+
+const shareLink = async (request, title) => {
+  const url = linkTo(request);
+  if (navigator.share && matchMedia('(pointer: coarse)').matches && location.protocol === 'https:') {
+    await navigator.share({title, url}).catch(() => undefined);
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    notify(/^(file:|http:)/.test(location.protocol) ? t().linkLocal : background ? t().linkNoImage : t().linkCopied);
+  } catch {
+    window.prompt(t().linkManual, url);
+  }
+};
+
+/** One verse or hadith, or everything shown; a text spread over several pictures is taken once. */
+const copyText = async (...pages) => {
+  const text = [...new Set(pages.map(page => textOf(page, options())).filter(Boolean))].join('\n\n');
+  if (!text) {
+    notify(t().noText);
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    notify(t().textCopied);
+  } catch {
+    window.prompt(t().textManual, text);
+  }
+};
+
+/** What the address asks for, or null. Unknown values are ignored, so an old or broken link still opens. */
+const readLink = () => {
+  const [path, query] = (isFile ? location.hash.slice(1) : location.pathname + location.search).split('?');
+  const match = path.match(/^\/(\d+)\/([\d:,./-]{1,300})$/);
+  const book = match && SOURCES.find(item => item.no === Number(match[1]));
+  if (!book) return null;
+  const parts = new URLSearchParams(query ?? '');
+  for (const [name, field] of Object.entries(LINKED)) {
+    const value = parts.get(name) ?? FRESH[field];
+    const item = el(field);
+    if (item.type === 'checkbox') item.checked = value === '1';
+    else if (item.tagName !== 'SELECT' || [...item.options].some(option => option.value === value)) item.value = value;
+  }
+  const request = match[2].replace(/\/$/, '');
+  requests[book.id] = book.id === 'kuran' ? request.replaceAll('/', ':').split(',').filter(Boolean).join('\n') : request.split(',').filter(Boolean).join(', ');
+  const asked = parts.get('lang') ?? parts.get('lan');
+  return {id: book.id, language: ['tr', 'en'].includes(asked) ? asked : el('dil').value};
+};
+
+const openLink = () => {
+  if (ready && location.href === linkTo(shortRequest())) return true;
+  const link = readLink();
+  if (!link) return false;
+  // Shown in the sender's language, without changing what the visitor chose for themselves.
+  el('dil').value = link.language;
+  ready = false;
+  touched = true;
+  void open(link.id, link.language);
+  return true;
+};
+
+/* ---------- cards ---------- */
+
+/** The sources have scanning mistakes, so a translation can be put right before sharing. */
+const editor = page => {
+  const box = document.createElement('details');
+  const title = document.createElement('summary');
+  const text = document.createElement('textarea');
+  box.className = 'duzelt';
+  title.textContent = t().fix;
+  text.rows = 6;
+  text.value = page.text;
+  text.setAttribute('aria-label', `${reference(page)} ${t().fixLabel}`);
+  text.onchange = () => {
+    edits.set(page.number, text.value.replace(/\s+/g, ' ').trim());
+    void render();
+  };
+  box.append(title, text);
+  return box;
+};
+
+const button = (text, className, action) => {
+  const item = document.createElement('button');
+  item.type = 'button';
+  item.textContent = text;
+  item.className = className;
+  item.onclick = action;
+  return item;
+};
+
+/** A real picture rather than a canvas, so a long press on a phone offers to save it. */
+const cardOf = card => {
+  const figure = document.createElement('figure');
+  const caption = document.createElement('figcaption');
+  const name = document.createElement('span');
+  const buttons = document.createElement('div');
+  const picture = new Image(card.width, card.height);
+  picture.src = card.url;
+  picture.alt = reference(card.page);
+  name.textContent = reference(card.page, options());
+  buttons.className = 'btns';
+  buttons.append(button(t().share, '', () => void shareCards([card])), button(t().link, '', () => void shareLink(requestOf(card.page), reference(card.page))), button(t().save, '', () => void saveCards([card])));
+  if (textOf(card.page, options())) buttons.append(button(t().copyText, '', () => void copyText(card.page)));
+  caption.append(name, buttons);
+  figure.append(picture, caption);
+  if (card.page.hadith && card.page.text && !(card.page.part > 1)) figure.append(editor(card.page));
+  return figure;
+};
+
+let turn = 0;
+const render = async () => {
+  if (!ready) return;
+  turn += 1;
+  const mine = turn;
+  const o = options();
+  const lines = el('istek').value.split('\n').filter(line => line.trim());
+  const asked = isQuran() ? lines.map(parseLine) : lines.flatMap(line => parseHadiths(line, source.id)).map(item => (edits.has(item.number) ? {...item, text: edits.get(item.number)} : item));
+  const errors = asked.flatMap(item => item.error ?? []);
+  const anything = o.arabic || o.meal || (o.reading && isQuran());
+  if (!anything) errors.push(t().needText);
+  const pages = anything ? asked.filter(item => !item.error).flatMap(range => paginate(range, o)) : [];
+  errors.push(...pages.flatMap(page => page.error ?? []));
+  const cards = [];
+  for (const page of pages.filter(item => !item.error)) {
+    const canvas = draw(page, o);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    // Something else was asked for meanwhile; that drawing takes over.
+    if (mine !== turn) {
+      cards.forEach(card => URL.revokeObjectURL(card.url));
+      return;
+    }
+    cards.push({page, blob, url: URL.createObjectURL(blob), width: canvas.width, height: canvas.height});
+  }
+  if (mine !== turn) return;
+  shown.forEach(card => URL.revokeObjectURL(card.url));
+  shown = cards;
+  el('hata').textContent = errors.join('\n');
+  el('kartlar').replaceChildren(...shown.map(cardOf));
+  // A single card has these buttons right under it.
+  el('cubuk').classList.toggle('tek', shown.length < 2);
+  // The order only shows when a card holds several verses; without a word of explanation the setting looks broken.
+  el('duzenNot').hidden = !isQuran() || el('duzen').value === 'bolum' || shown.length < 2 || shown.some(({page}) => page.to > page.from);
+  el('ozet').textContent = shown.length > 0 ? t().count(shown.length) : isQuran() ? t().emptyQuran : t().emptyHadith;
+  el('hepsi').disabled = el('paylas').disabled = el('link').disabled = el('kopyala').disabled = shown.length === 0;
+  el('hepsi').textContent = shown.length > 1 ? t().saveAll(shown.length) : t().save;
+  el('posta').href = `mailto:zaferr@protonmail.com${shown.length > 0 ? `?subject=${encodeURIComponent(t().mailSubject(reference({...shown[0].page, parts: 0})))}` : ''}`;
+  writeAddress();
+};
+
+/* ---------- source and language ---------- */
+
+/** Raised whenever the files change, so browsers do not go on using the ones they kept. The same number is in index.html. */
+const VERSION = 14;
+const loaded = new Map();
+/** Loaded with a script tag, which unlike fetch also works when the page is opened as a file. */
+const load = file => {
+  if (!loaded.has(file)) {
+    loaded.set(file, new Promise((resolve, reject) => {
+      const fail = () => {
+        loaded.delete(file);
+        reject(new Error(t().failed(file)));
+      };
+      document.head.append(Object.assign(document.createElement('script'), {src: `${file}?v=${VERSION}`, onload: resolve, onerror: fail}));
+    }));
+  }
+  return loaded.get(file);
+};
+
+const label = () => {
+  const words = t();
+  document.documentElement.lang = language;
+  document.title = words.name;
+  for (const item of document.querySelectorAll('[data-t]')) item.textContent = words[item.dataset.t];
+  for (const item of document.querySelectorAll('[data-p]')) item.placeholder = words[item.dataset.p];
+  for (const item of document.querySelectorAll('[data-a]')) item.setAttribute('aria-label', words[item.dataset.a]);
+  el('istekAd').textContent = isQuran() ? words.askQuran : words.askHadith;
+  el('ipucu').textContent = isQuran() ? words.hintQuran : words.hintHadith;
+  el('okuGeri').textContent = `← ${words.previous}`;
+  el('okuIleri').textContent = `${words.next} →`;
+  labelPicture();
+  el('hepsi').textContent = words.save;
+  el('kaynak').replaceChildren(...SOURCES.map(item => new Option(item.names[language], item.id)));
+  el('kaynak').value = source.id;
+  for (const item of document.querySelectorAll('[data-for], [data-only]')) {
+    item.hidden = (item.dataset.for && item.dataset.for !== (isQuran() ? 'kuran' : 'hadis')) || (item.dataset.only && item.dataset.only !== language);
+  }
+};
+
+const LARGEST = 2400;
+const readPicture = async file => {
+  const picture = await createImageBitmap(file);
+  const zoom = Math.min(1, LARGEST / Math.max(picture.width, picture.height));
+  // Phone photos are far larger than a card; every redraw would pay for that.
+  const small = Object.assign(document.createElement('canvas'), {width: Math.round(picture.width * zoom), height: Math.round(picture.height * zoom)});
+  small.getContext('2d').drawImage(picture, 0, 0, small.width, small.height);
+  picture.close();
+  return small;
+};
+const labelPicture = () => {
+  el('resimSec').querySelector('span').textContent = background ? t().changeImage : t().chooseImage;
+  el('resimSil').hidden = el('perdeAlani').hidden = !background;
+};
+el('resim').onchange = async () => {
+  const [file] = el('resim').files;
+  // Emptied so that choosing the same file again still counts as a change.
+  el('resim').value = '';
+  if (!file) return;
+  try {
+    background = await readPicture(file);
+  } catch {
+    notify(t().badImage);
+    return;
+  }
+  labelPicture();
+  await render();
+};
+el('resimSil').onclick = () => {
+  background = null;
+  labelPicture();
+  void render();
+};
+
+const verseCount = () => window.KURAN.okunus[el('sure').value - 1].length;
+
+const open = async (id, nextLanguage) => {
+  if (ready) requests[source.id] = el('istek').value;
+  turn += 1;
+  ready = false;
+  language = nextLanguage;
+  source = SOURCES.find(item => item.id === id);
+  setLanguage(language);
+  edits.clear();
+  label();
+  if (!isQuran() && el('bolme').value === 'tek') el('bolme').value = 'sigdir';
+  el('istek').value = isQuran() ? requests[id] : onlyNumbers(requests[id] ?? '1');
+  // A phone opens its number pad for hadiths; surahs can also be written by name.
+  el('istek').inputMode = isQuran() ? 'text' : 'decimal';
+  el('sonuclar').replaceChildren();
+  el('kartlar').replaceChildren();
+  el('hata').textContent = '';
+  el('ozet').textContent = t().loading;
+  el('hepsi').disabled = el('paylas').disabled = el('link').disabled = el('kopyala').disabled = true;
+  const mine = turn;
+  try {
+    await Promise.all(filesOf(source).map(load));
+  } catch (error) {
+    if (mine === turn) el('ozet').textContent = error.message;
+    return;
+  }
+  if (mine !== turn) return;
+  if (isQuran()) {
+    const names = (language === 'en' ? window.KURAN_EN : window.KURAN).names;
+    const kept = el('sure').value;
+    el('sure').replaceChildren(...names.map((name, index) => new Option(`${index + 1}. ${name} (${window.KURAN.okunus[index].length})`, index + 1)));
+    el('sure').value = kept || '1';
+    el('son').value = verseCount();
+  }
+  else {
+    const kept = el('bolumSec').value;
+    el('bolumSec').replaceChildren(new Option(t().allSections, '0'), ...sectionsOf(source.id).map(item => new Option(`${item.no}. ${item.name} (${item.count})`, item.no)));
+    el('bolumSec').value = kept || '0';
+  }
+  ready = true;
+  search();
+  offerResume();
+  await render();
+};
+
+const search = () => {
+  const text = el('ara').value.trim();
+  const found = ready && !isQuran() ? searchHadiths(text, source.id, Number(el('bolumSec').value) ? 60 : 20, Number(el('bolumSec').value)) : [];
+  el('sonuclar').replaceChildren(...found.map(item => {
+    const row = document.createElement('li');
+    const number = document.createElement('b');
+    const pick = button('', '', () => {
+      el('istek').value = String(item.number);
+      touched = true;
+      void render();
+      if (matchMedia('(max-width: 800px)').matches) {
+        // The list would push the card off the screen.
+        el('sonuclar').replaceChildren();
+        document.querySelector('main').scrollIntoView();
+      }
+    });
+    number.textContent = `${item.number}${item.section ? ` · ${item.section}` : ''} `;
+    pick.append(number, item.text.length > 170 ? `${item.text.slice(0, 170)}...` : item.text);
+    row.append(pick);
+    return row;
+  }));
+  if (ready && !isQuran() && found.length === 0 && text) el('sonuclar').textContent = t().nothing;
+};
+
+el('kaynak').onchange = () => {
+  remember('kaynak', el('kaynak').value);
+  touched = true;
+  el('ara').value = '';
+  el('bolumSec').value = '0';
+  void open(el('kaynak').value, language);
+};
+el('dil').onchange = () => {
+  remember('dil', el('dil').value);
+  void open(source.id, el('dil').value);
+};
+el('sure').onchange = () => {
+  el('ilk').value = 1;
+  el('son').value = verseCount();
+};
+el('bolumSec').onchange = search;
+el('ekle').onclick = () => {
+  touched = true;
+  el('istek').value = [el('istek').value.trim(), `${el('sure').value} ${el('ilk').value}-${el('son').value}`].filter(Boolean).join('\n');
+  void render();
+};
+el('hepsi').onclick = () => void saveCards(shown);
+el('paylas').onclick = () => void shareCards(shown);
+el('kopyala').onclick = () => void copyText(...shown.map(card => card.page));
+el('link').onclick = () => void shareLink(shortRequest() || '1', t().name);
+window.addEventListener('hashchange', openLink);
+
+/** Hadiths are asked for by number only: digits, and what separates or joins them. */
+const onlyNumbers = text => text.replace(/[^\d\s,.\-–]/g, '');
+el('istek').addEventListener('input', () => {
+  const box = el('istek');
+  if (isQuran() || onlyNumbers(box.value) === box.value) return;
+  const caret = onlyNumbers(box.value.slice(0, box.selectionStart)).length;
+  box.value = onlyNumbers(box.value);
+  box.setSelectionRange(caret, caret);
+});
+
+/** One verse per card and an order for several verses rule each other out, so choosing either gives up the other. */
+el('duzen').addEventListener('input', () => {
+  if (el('duzen').value !== 'bolum' && el('bolme').value === 'tek') el('bolme').value = 'teksayfa';
+});
+el('bolme').addEventListener('input', () => {
+  if (el('bolme').value === 'tek') el('duzen').value = 'bolum';
+});
+
+let timer = 0;
+document.querySelector('aside').addEventListener('input', event => {
+  if (['sure', 'ilk', 'son', 'kaynak', 'dil', 'resim', 'bolumSec'].includes(event.target.id)) return;
+  if (event.target.id !== 'ara') touched = true;
+  clearTimeout(timer);
+  timer = setTimeout(event.target.id === 'ara' ? search : () => void render(), 250);
+});
+
+// A phone shows the cards first; the appearance settings open with a tap.
+if (matchMedia('(max-width: 800px)').matches) el('ayarlar').open = false;
+el('dil').value = firstLanguage();
+/** Canvas does not wait for fonts, so they are loaded before the first drawing. */
+Promise.all(['40px "Amiri Quran"', '40px Amiri', '400 40px Aleo', '700 40px Aleo'].map(font => document.fonts.load(font, 'بِسْمِ ﷺ Aşğıâ')))
+  .finally(() => openLink() || open(SOURCES.some(item => item.id === remember('kaynak')) ? remember('kaynak') : SOURCES[0].id, el('dil').value));

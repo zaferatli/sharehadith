@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
+<title>Ayet ve Hadis Görseli</title>
+<script>
+  // Links look like /2/6018, so on a web server every file is addressed from the root. Opened as a file there is no root.
+  if (location.protocol !== 'file:') document.write('<base href="/">');
+</script>
+<link rel="stylesheet" href="style.css?v=14">
+</head>
+<body>
+<aside>
+  <header>
+    <h1 data-t="name"></h1>
+    <select id="dil" aria-label="Dil / Language"><option value="tr">Türkçe</option><option value="en">English</option></select>
+  </header>
+
+  <label for="kaynak" data-t="source"></label>
+  <select id="kaynak"></select>
+
+  <label for="istek" id="istekAd"></label>
+  <textarea id="istek" rows="2" spellcheck="false" autocapitalize="off"></textarea>
+  <p class="hint" id="ipucu"></p>
+  <p id="hata" role="alert"></p>
+  <div data-for="hadis">
+    <label for="ara" data-t="search"></label>
+    <input id="ara" type="search" autocapitalize="off" data-p="searchHint">
+    <select id="bolumSec" data-a="section"></select>
+    <ul id="sonuclar"></ul>
+  </div>
+  <details data-for="kuran">
+    <summary data-t="pick"></summary>
+    <div class="pick">
+      <select id="sure" data-a="surah"></select>
+      <input id="ilk" type="number" inputmode="numeric" min="1" value="1" data-a="first">
+      <input id="son" type="number" inputmode="numeric" min="1" value="1" data-a="last">
+      <button id="ekle" type="button" data-t="add"></button>
+    </div>
+  </details>
+
+  <div class="btns oku"><button id="oku" type="button" data-t="read"></button><button id="okuDevam" type="button" hidden></button></div>
+
+  <details id="ayarlar" open>
+    <summary data-t="look"></summary>
+    <fieldset>
+      <legend data-t="show"></legend>
+      <label class="check"><input type="checkbox" id="arapca" checked> <span data-t="arabic"></span></label>
+      <label class="check" data-for="kuran"><input type="checkbox" id="okunus" checked> <span data-t="reading"></span></label>
+      <label class="check"><input type="checkbox" id="meal" checked> <span data-t="translation"></span></label>
+      <label class="check" data-for="hadis"><input type="checkbox" id="bolumAdi" checked> <span data-t="section"></span></label>
+      <label class="check" data-for="hadis"><input type="checkbox" id="senet"> <span data-t="chain"></span></label>
+      <label class="check" data-for="kuran"><input type="checkbox" id="besmele"> <span data-t="basmala"></span></label>
+      <label class="check" data-for="kuran"><input type="checkbox" id="numara" checked> <span data-t="numbers"></span></label>
+    </fieldset>
+    <div class="grid">
+      <label data-for="kuran"><span data-t="order"></span><select id="duzen"><option value="bolum" data-t="orderParts"></option><option value="ayet" data-t="orderVerse"></option><option value="yanyana" data-t="orderInline"></option></select></label>
+      <label><span data-t="split"></span><select id="bolme"><option value="sigdir" data-t="splitFit"></option><option value="tek" data-for="kuran" data-t="splitEach"></option><option value="teksayfa" data-t="splitOne"></option></select></label>
+      <label><span data-t="size"></span><select id="boyut"><option value="1080x1080" data-t="square"></option><option value="1080x1350" data-t="portrait"></option><option value="1080x1920" data-t="story"></option></select></label>
+      <label><span data-t="colour"></span><select id="tema"><option value="krem" data-t="cream"></option><option value="beyaz" data-t="white"></option><option value="yesil" data-t="green"></option><option value="gece" data-t="night"></option></select></label>
+      <label data-for="kuran" data-only="tr"><span data-t="translator"></span><select id="mealKim"><option value="vakfi">Diyanet Vakfı</option><option value="diyanet">Diyanet İşleri</option><option value="yazir">Elmalılı</option></select></label>
+      <label data-for="kuran"><span data-t="script"></span><select id="yazi"><option value="sade" data-t="scriptPlain"></option><option value="osmani" data-t="scriptUthmani"></option></select></label>
+      <label><span data-t="textSize"></span><input id="olcek" type="range" min="70" max="130" value="100"></label>
+    </div>
+    <p class="hint" id="duzenNot" data-t="orderNote" hidden></p>
+    <div class="resim">
+      <label for="resim" data-t="background"></label>
+      <div class="btns"><label class="dosya" id="resimSec"><span></span><input id="resim" type="file" accept="image/*"></label><button id="resimSil" type="button" data-t="removeImage" hidden></button></div>
+      <p class="hint" data-t="imageHint"></p>
+      <label id="perdeAlani" hidden><span data-t="veil"></span><input id="perde" type="range" min="0" max="90" value="60"></label>
+    </div>
+    <label for="baslik" data-t="heading"></label>
+    <input id="baslik" type="text" data-p="headingHint">
+    <label for="imza" data-t="footer"></label>
+    <input id="imza" type="text" data-p="footerHint">
+  </details>
+</aside>
+<main>
+  <div id="ust">
+    <p id="ozet" role="status"></p>
+    <div id="cubuk">
+      <button id="paylas" type="button" data-t="share"></button>
+      <button id="link" type="button" data-t="link"></button>
+      <button id="kopyala" type="button" data-t="copy"></button>
+      <button id="hepsi" type="button" class="primary"></button>
+    </div>
+  </div>
+  <div id="kartlar"></div>
+  <footer id="uyari">
+    <p data-t="disclaimer"></p>
+    <p><span data-t="contact"></span> <a id="posta" href="mailto:zaferr@protonmail.com">zaferr@protonmail.com</a></p>
+  </footer>
+</main>
+<dialog id="okuma">
+  <header>
+    <div class="btns"><button id="okuKapat" type="button" data-t="close"></button><button id="okuPaylas" type="button" data-t="share"></button><button id="okuKopyala" type="button" data-t="copy"></button><button id="okuLink" type="button" data-t="link"></button></div>
+    <strong id="okuYer" role="status"></strong>
+    <div class="btns"><button id="okuKucuk" type="button" data-a="smaller">A−</button><button id="okuBuyuk" type="button" data-a="larger">A+</button></div>
+  </header>
+  <article id="okuMetin" tabindex="0"><p id="okuArapca" lang="ar" dir="rtl"></p><p id="okuOkunus"></p><p id="okuCeviri"></p></article>
+  <footer>
+    <button id="okuGeri" type="button"></button>
+    <button id="okuGorsel" type="button" data-t="makeCard"></button>
+    <button id="okuIleri" type="button" class="primary"></button>
+  </footer>
+</dialog>
+<p id="bildirim" role="status" hidden></p>
+<script src="cekirdek.js?v=14"></script>
+<script src="metinler.js?v=14"></script>
+<script src="app.js?v=14"></script>
+<script src="okuma.js?v=14"></script>
+</body>
+</html>
