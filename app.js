@@ -28,7 +28,8 @@ let shown = [];
 let background = null;
 const t = () => window.METINLER[language];
 const isQuran = () => source.id === 'kuran';
-const requests = {kuran: '14 31-45', bukhari: '6018'};
+/** What each source starts with: al-Fatiha, and the hadith on neighbours and guests. */
+const requests = {kuran: 'Fatiha', bukhari: '6018'};
 /** Corrected translations, by hadith number, until the source or the language changes. */
 const edits = new Map();
 
@@ -292,7 +293,7 @@ const render = async () => {
 /* ---------- source and language ---------- */
 
 /** Raised whenever the files change, so browsers do not go on using the ones they kept. The same number is in index.html. */
-const VERSION = 18;
+const VERSION = 20;
 const loaded = new Map();
 /** Loaded with a script tag, which unlike fetch also works when the page is opened as a file. */
 const load = file => {
@@ -437,7 +438,6 @@ const search = () => {
 };
 
 el('kaynak').onchange = () => {
-  remember('kaynak', el('kaynak').value);
   touched = true;
   el('ara').value = '';
   el('bolumSec').value = '0';
@@ -492,4 +492,4 @@ document.querySelector('aside').addEventListener('input', event => {
 el('dil').value = firstLanguage();
 /** Canvas does not wait for fonts, so they are loaded before the first drawing. */
 Promise.all(['40px "Amiri Quran"', '40px Amiri', '400 40px Aleo', '700 40px Aleo'].map(font => document.fonts.load(font, 'بِسْمِ ﷺ Aşğıâ')))
-  .finally(() => openLink() || open(SOURCES.some(item => item.id === remember('kaynak')) ? remember('kaynak') : SOURCES[0].id, el('dil').value));
+  .finally(() => openLink() || open(SOURCES[0].id, el('dil').value));

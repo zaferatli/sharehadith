@@ -23,8 +23,8 @@ const K = {
  * `no` is the book's number in links (/2/6018), so once the site is public it must never change: 3 is kept for Tirmidhi, 4 for Abu Dawud.
  */
 const SOURCES = [
-  {id: 'bukhari', no: 2, names: {tr: 'Buhârî', en: 'Sahih al-Bukhari'}, file: 'hadis/bukhari.js', files: {en: 'dil/bukhari-en.js'}, aliases: ['buhari', 'bukhari']},
   {id: 'kuran', no: 1, names: {tr: "Kur'an", en: 'Quran'}, file: 'data.js', files: {en: 'dil/kuran-en.js'}, aliases: ['kuran', 'quran']},
+  {id: 'bukhari', no: 2, names: {tr: 'Buhârî', en: 'Sahih al-Bukhari'}, file: 'hadis/bukhari.js', files: {en: 'dil/bukhari-en.js'}, aliases: ['buhari', 'bukhari']},
 ];
 const filesOf = source => [source.file, ...(source.files[language] ? [source.files[language]] : [])];
 const THEMES = {
