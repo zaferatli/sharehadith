@@ -76,6 +76,9 @@ figcaption{display:flex;justify-content:space-between;align-items:center;flex-wr
 #okuma button:not(.primary){background:transparent;color:var(--o-ink);border-color:currentColor}
 #okuMetin{overflow:auto;scrollbar-gutter:stable both-edges;padding:24px;display:flex;flex-direction:column;align-items:center;outline:none}
 #okuMetin p{margin:0 0 calc(22px*var(--o-size));max-width:760px;width:100%;text-align:center}
+#okuMetin p{cursor:pointer;border-radius:6px}
+#okuMetin p:active{opacity:.6}
+@media(hover:hover){#okuMetin p:hover{background:color-mix(in srgb,currentColor 6%,transparent)}}
 #okuMetin p:first-child{margin-top:auto}
 #okuMetin p:last-child{margin-bottom:auto}
 #okuArapca{font:calc(40px*var(--o-size))/1.95 "Amiri Quran",serif;color:var(--o-arabic)}

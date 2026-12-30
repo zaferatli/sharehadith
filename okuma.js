@@ -15,6 +15,7 @@ const showPlace = index => {
   const o = options();
   const item = reader.at(place, o);
   const text = edits.get(item.page.number) ?? item.text;
+  for (const id of ['okuArapca', 'okuOkunus', 'okuCeviri']) el(id).title = t().tapToCopy;
   el('okuYer').textContent = reference(item.page, {section: true});
   el('okuArapca').textContent = item.arabic;
   el('okuArapca').className = item.page.hadith ? 'hadis' : '';
@@ -63,6 +64,18 @@ const current = () => {
   const {page} = reader.at(place, options());
   return edits.has(page.number) ? {...page, text: edits.get(page.number)} : page;
 };
+// Each text copies itself, with its source under it.
+for (const [id, name] of [['okuArapca', 'arabic'], ['okuOkunus', 'reading'], ['okuCeviri', 'translation']]) {
+  el(id).onclick = () => {
+    // Someone marking a few words with the mouse wants those words, not the whole text.
+    if (String(getSelection())) return;
+    const page = current();
+    const item = reader.at(place, options());
+    const text = {arabic: item.arabic, reading: item.reading, translation: page.text ?? item.text}[name];
+    if (text) void toClipboard(`${text}\n\n(${reference(page, options())})`, t().copied1(t()[name]));
+    else notify(t().noText);
+  };
+}
 el('okuPaylas').onclick = async () => {
   const o = options();
   const pages = paginate(current(), {...o, single: false}).filter(page => !page.error);

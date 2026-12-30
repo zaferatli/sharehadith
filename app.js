@@ -160,19 +160,20 @@ const shareLink = async (request, title) => {
   }
 };
 
-/** One verse or hadith, or everything shown; a text spread over several pictures is taken once. */
-const copyText = async (...pages) => {
-  const text = [...new Set(pages.map(page => textOf(page, options())).filter(Boolean))].join('\n\n');
-  if (!text) {
-    notify(t().noText);
-    return;
-  }
+const toClipboard = async (text, done) => {
   try {
     await navigator.clipboard.writeText(text);
-    notify(t().textCopied);
+    notify(done);
   } catch {
     window.prompt(t().textManual, text);
   }
+};
+
+/** One verse or hadith, or everything shown; a text spread over several pictures is taken once. */
+const copyText = async (...pages) => {
+  const text = [...new Set(pages.map(page => textOf(page, options())).filter(Boolean))].join('\n\n');
+  if (text) await toClipboard(text, t().textCopied);
+  else notify(t().noText);
 };
 
 /** What the address asks for, or null. Unknown values are ignored, so an old or broken link still opens. */
@@ -302,7 +303,7 @@ const render = async () => {
 /* ---------- source and language ---------- */
 
 /** Raised whenever the files change, so browsers do not go on using the ones they kept. The same number is in index.html. */
-const VERSION = 24;
+const VERSION = 25;
 const loaded = new Map();
 /** Loaded with a script tag, which unlike fetch also works when the page is opened as a file. */
 const load = file => {
