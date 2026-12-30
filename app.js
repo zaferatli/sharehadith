@@ -293,7 +293,7 @@ const render = async () => {
 /* ---------- source and language ---------- */
 
 /** Raised whenever the files change, so browsers do not go on using the ones they kept. The same number is in index.html. */
-const VERSION = 20;
+const VERSION = 21;
 const loaded = new Map();
 /** Loaded with a script tag, which unlike fetch also works when the page is opened as a file. */
 const load = file => {
@@ -320,6 +320,7 @@ const label = () => {
   for (const item of document.querySelectorAll('[data-t]')) item.textContent = words[item.dataset.t];
   for (const item of document.querySelectorAll('[data-p]')) item.placeholder = words[item.dataset.p];
   for (const item of document.querySelectorAll('[data-a]')) item.setAttribute('aria-label', words[item.dataset.a]);
+  el('okuAc').title = words.read;
   el('istekAd').textContent = isQuran() ? words.askQuran : words.askHadith;
   el('ipucu').textContent = isQuran() ? words.hintQuran : words.hintHadith;
   el('okuGeri').textContent = `← ${words.previous}`;

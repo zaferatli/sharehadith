@@ -49,7 +49,7 @@ function offerResume() {
   if (known) el('okuDevam').textContent = t().resume(reference(all.at(index, options()).page));
 }
 
-el('oku').onclick = () => {
+el('oku').onclick = el('okuAc').onclick = () => {
   if (!ready) return;
   const first = shown[0]?.page;
   startReading(first ? readerOf(source.id).indexOf(first) : Math.max(savedPlace(), 0));

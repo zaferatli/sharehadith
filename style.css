@@ -12,7 +12,8 @@ aside{background:var(--panel);padding:22px 24px;overflow:auto}
 main{display:flex;flex-direction:column;padding:0 24px 12px;overflow:auto;border-left:1px solid var(--line)}
 #ust{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 0;background:var(--page)}
 #cubuk{display:flex;gap:8px}
-@media(min-width:801px){#cubuk.tek{visibility:hidden}}
+#okuAc{display:flex;align-items:center;justify-content:center}
+@media(min-width:801px){#cubuk.tek button:not(#okuAc){display:none}}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
 header select{width:auto}
 h1{font:700 23px/1.2 Aleo,serif;margin:0;color:var(--green)}
@@ -105,4 +106,5 @@ figcaption{display:flex;justify-content:space-between;align-items:center;flex-wr
   #ust{position:static}
   #cubuk{position:fixed;left:0;right:0;bottom:0;z-index:1;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
   #cubuk button{flex:1 1 auto;padding:13px 8px;font-size:14px;white-space:nowrap}
+  #cubuk #okuAc{flex:none;padding:13px 11px}
 }
