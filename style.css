@@ -99,7 +99,8 @@ figcaption{display:flex;justify-content:space-between;align-items:center;flex-wr
 @media(max-width:800px){
   #okuma header{padding:10px 12px;grid-template-columns:auto auto;gap:8px 6px}
   #okuma header .btns{gap:6px}
-  #okuma header button{padding:10px 9px;font-size:14px}
+  #okuma header button{padding:10px 8px;font-size:13.5px}
+  #okuma header .btns{gap:5px}
   #okuma strong{order:1;grid-column:1/-1}
   #okuma footer{padding-left:14px;padding-right:14px}
   #okuMetin{padding:14px 18px}
@@ -120,4 +121,9 @@ figcaption{display:flex;justify-content:space-between;align-items:center;flex-wr
   #cubuk{position:fixed;left:0;right:0;bottom:0;z-index:1;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
   #cubuk button{flex:1 1 auto;padding:13px 8px;font-size:14px;white-space:nowrap}
   #cubuk #okuAc{flex:none;padding:13px 11px}
+}
+@media(max-width:380px){
+  #okuma header{padding:10px 8px}
+  #okuma header .btns{gap:4px}
+  #okuma header button{padding:10px 6px;font-size:12.5px}
 }

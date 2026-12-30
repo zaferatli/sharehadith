@@ -78,11 +78,18 @@ for (const [id, name] of [['okuArapca', 'arabic'], ['okuOkunus', 'reading'], ['o
     else notify(t().noText);
   };
 }
-el('okuPaylas').onclick = async () => {
+/** What is being read, as cards. */
+const currentCards = () => {
   const o = options();
-  const pages = paginate(current(), {...o, single: false}).filter(page => !page.error);
-  const cards = pages.map(page => ({page, blob: pngOf(draw(page, o))}));
-  if (cards.length > 0) await shareCards(cards);
+  return paginate(current(), {...o, single: false}).filter(page => !page.error).map(page => ({page, blob: pngOf(draw(page, o))}));
+};
+el('okuPaylas').onclick = () => {
+  const cards = currentCards();
+  if (cards.length > 0) void shareCards(cards);
+};
+el('okuIndir').onclick = () => {
+  const cards = currentCards();
+  if (cards.length > 0) void saveCards(cards);
 };
 el('okuKopyala').onclick = () => {
   void copyText(current());
@@ -94,7 +101,8 @@ el('okuLink').onclick = () => {
 el('okuKapat').onclick = () => el('okuma').close();
 /** The page behind follows the reading: the verse or hadith one stopped at is the one shown there. */
 const followReading = () => {
-  if (place === began) return;
+  // Another source or language may be loading by now; it brings its own page.
+  if (place === began || !ready) return;
   const {page} = reader.at(place, options());
   ask(page, page);
   if (matchMedia('(max-width: 800px)').matches) document.querySelector('main').scrollIntoView();
@@ -107,7 +115,7 @@ el('okuma').addEventListener('close', () => {
     leaving = true;
     history.back();
   }
-  offerResume();
+  if (ready) offerResume();
 });
 window.addEventListener('popstate', () => {
   // An address typed by hand arrives here too and must be left alone.
