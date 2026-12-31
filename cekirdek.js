@@ -215,9 +215,12 @@ const bottomOf = o => (o.qr ? QR_SIZE + (o.footer ? 145 : 90) : o.footer ? 170 :
 const heightOf = blocks => blocks.reduce((sum, block) => sum + block.lines.length * block.lead + (block.starts?.length ?? 0) * (block.space ?? 0), 0) + blocks.slice(1).reduce((sum, block) => sum + (block.gap ?? GAP), 0) + 70;
 const room = o => o.height - TOP - bottomOf(o);
 
+/** The limits are about the size on the card: text chosen large may shrink down to where normal text would, before it is split or the card grows. */
+const least = (limit, o) => limit / Math.max(1, o.size);
+
 /** Largest scale at which the page fits, or 0. */
 const fit = (page, o, smallest) => {
-  for (let scale = 1; scale >= smallest - 0.001; scale -= 0.03) {
+  for (let scale = 1; scale >= least(smallest, o) - 0.001; scale -= 0.03) {
     if (heightOf(blocksOf(page, o, scale)) <= room(o)) return scale;
   }
   return 0;
@@ -249,7 +252,7 @@ const share = (text, count) => {
 
 /** Spreads one long verse or hadith over pictures, each holding the same stretch of every layer: Arabic, reading and translation. */
 const spread = (page, o) => {
-  const layers = blocksOf(page, o, COMFORT, true);
+  const layers = blocksOf(page, o, least(COMFORT, o), true);
   const full = room(o);
   for (let count = Math.max(2, Math.ceil(heightOf(layers) / full)); ; count += 1) {
     const parts = layers.map(layer => (layer.once ? [] : share(layer.source, count)));
@@ -274,9 +277,15 @@ const TIGHTEST = 0.62;
 const LONGEST = 16000;
 const onePage = (range, o) => {
   const page = {...range, first: true};
-  const scale = fit(page, o, TIGHTEST);
-  if (scale) return {...page, blocks: blocksOf(page, o, scale, true)};
-  const blocks = blocksOf(page, o, TIGHTEST, true);
+  // A taller card comes before smaller text, as far as the shapes people share anyway: 4:5, then 9:16.
+  for (const [tall, smallest] of [[o.height, 1], [1350, 1], [1920, COMFORT], [1920, TIGHTEST]]) {
+    if (tall < o.height) continue;
+    const scale = fit(page, {...o, height: tall}, smallest);
+    if (!scale) continue;
+    const blocks = blocksOf(page, o, scale, true);
+    return {...page, blocks, height: Math.max(o.height, Math.ceil(heightOf(blocks) + TOP + bottomOf(o)))};
+  }
+  const blocks = blocksOf(page, o, least(TIGHTEST, o), true);
   const height = Math.max(o.height, Math.ceil(heightOf(blocks) + TOP + bottomOf(o)));
   return height > LONGEST ? {error: `${reference(page)}${say(': tek sayfa için çok uzun, aralığı daralt', ': too long for one page, choose fewer verses')}`} : {...page, blocks, height};
 };

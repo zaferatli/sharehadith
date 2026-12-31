@@ -5,7 +5,7 @@ A small site and command line tool that turns Quran verses and hadiths into shar
 
 - Arapça, okunuş ve meal; her biri kapatılabilir
 - Sahîh-i Buhârî: numarayla, kelimeyle ya da bölümle arama
-- İsteğe bağlı QR kod: okutunca o ayet ya da hadis sitede açılır
+- QR kod (kapatılabilir): okutunca o ayet ya da hadis sitede açılır
 - Okuma modu, kaldığın yerden devam, linkle paylaşma (`/2/6018?lang=tr`, `/1/14/31-45?lang=en`)
 - Kendi arka plan resmin; resim cihazından çıkmaz
 

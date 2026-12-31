@@ -430,7 +430,7 @@ const render = async (early = false) => {
 /* ---------- source and language ---------- */
 
 /** Raised whenever the files change, so browsers do not go on using the ones they kept. The same number is in index.html. */
-const VERSION = 41;
+const VERSION = 42;
 const loaded = new Map();
 const finished = new Set();
 /** Loaded with a script tag, which unlike fetch also works when the page is opened as a file. */

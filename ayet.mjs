@@ -38,7 +38,7 @@ Eklenebilenler     --besmele  --baslik "..."  --imza "..."
 --renk             krem | beyaz | yesil | gece
 --meal             vakfi | diyanet | yazir
 --yazi             sade | osmani
---olcek            yazı boyu, 70-130 (normal 100)
+--olcek            yazı boyu, 70-130 (normal 130, sığmazsa küçülür)
 --arkaplan foto.jpg  arka plana kendi resmin
 --perde            resmin üstündeki renk örtüsü, 0-90 (normal 60)
 --dil              tr | en (yoksa sistemin dili)
@@ -59,7 +59,7 @@ try {
     allowPositionals: true,
     options: {
       arapcasiz: flag, okunussuz: flag, mealsiz: flag, numarasiz: flag, besmele: flag, tek: flag, teksayfa: flag, yanyana: flag, ayetayet: flag, senet: flag, bolumsuz: flag, ara: text(''), metin: text(''), dil: text(''), kitap: text('bukhari'), ac: flag, kopyala: flag, yardim: flag, help: {...flag, short: 'h'},
-      boyut: text('kare'), renk: text('krem'), meal: text('vakfi'), yazi: text('sade'), olcek: text('100'), baslik: text(''), imza: text(''), arkaplan: text(''), perde: text('60'), klasor: text(join(homedir(), 'Downloads', 'ayetler')),
+      boyut: text('kare'), renk: text('krem'), meal: text('vakfi'), yazi: text('sade'), olcek: text('130'), baslik: text(''), imza: text(''), arkaplan: text(''), perde: text('60'), klasor: text(join(homedir(), 'Downloads', 'ayetler')),
     },
   });
 } catch (error) {
