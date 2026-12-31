@@ -208,7 +208,10 @@ const blocksOf = (page, o, scale, final = false) => {
 
 const GAP = 34;
 const TOP = 150;
-const bottomOf = o => (o.footer ? 170 : 130);
+/** The most a QR code may take up, with the quiet edge it needs around it. */
+const QR_SIZE = 210;
+const QR_EDGE = 4;
+const bottomOf = o => (o.qr ? QR_SIZE + (o.footer ? 145 : 90) : o.footer ? 170 : 130);
 const heightOf = blocks => blocks.reduce((sum, block) => sum + block.lines.length * block.lead + (block.starts?.length ?? 0) * (block.space ?? 0), 0) + blocks.slice(1).reduce((sum, block) => sum + (block.gap ?? GAP), 0) + 70;
 const room = o => o.height - TOP - bottomOf(o);
 
@@ -334,6 +337,23 @@ const titleOf = (page, o) => {
   return `${surahName(page)}${o.numbers && page.from === page.to ? say(` ${page.from}. Ayet`, `, Verse ${page.from}`) : ''}`;
 };
 
+const LIGHT = [THEMES.krem, THEMES.beyaz];
+/** Always dark on light, whatever the theme: many phones cannot read the opposite. */
+const drawQr = (c, code, height, o) => {
+  const light = LIGHT.includes(o.theme);
+  const cells = code.length + QR_EDGE * 2;
+  const cell = Math.floor(QR_SIZE / cells);
+  const [x, y] = [Math.round((WIDTH - cell * cells) / 2), height - 48 - cell * cells];
+  c.shadowBlur = 0;
+  c.shadowColor = 'transparent';
+  c.fillStyle = light ? o.theme.bg : '#ffffff';
+  c.fillRect(x, y, cell * cells, cell * cells);
+  c.fillStyle = light ? o.theme.frame : o.theme.bg;
+  code.forEach((row, j) => row.forEach((dark, i) => {
+    if (dark) c.fillRect(x + (i + QR_EDGE) * cell, y + (j + QR_EDGE) * cell, cell, cell);
+  }));
+};
+
 const draw = (page, o) => {
   const t = o.theme;
   const blocks = page.blocks ?? blocksOf(page, o, fit(page, o, SMALLEST), true);
@@ -395,8 +415,10 @@ const draw = (page, o) => {
   if (o.footer) {
     c.font = '700 28px Aleo';
     c.fillStyle = t.head;
-    c.fillText(o.footer, WIDTH / 2, height - 82, WIDTH - 320);
+    c.fillText(o.footer, WIDTH / 2, height - (o.qr ? QR_SIZE + 72 : 82), WIDTH - 320);
   }
+  const code = o.qr?.(page);
+  if (code) drawQr(c, code, height, o);
   return canvas;
 };
 

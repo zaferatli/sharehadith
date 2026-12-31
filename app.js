@@ -44,6 +44,7 @@ const options = () => ({
   besmele: el('besmele').checked, numbers: el('numara').checked, single: el('bolme').value === 'tek', whole: el('bolme').value === 'teksayfa',
   inline: el('duzen').value === 'yanyana', paired: el('duzen').value === 'ayet', height: Number(el('boyut').value.split('x')[1]), theme: THEMES[el('tema').value],
   translator: el('mealKim').value, script: el('yazi').value, size: Number(el('olcek').value) / 100, title: el('baslik').value.trim(), footer: el('imza').value.trim(),
+  qr: el('qr').checked ? page => qrOf(siteLink(requestOf(page))) : null,
   background, veil: Number(el('perde').value) / 100,
 });
 
@@ -66,6 +67,32 @@ const notify = text => {
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => { el('bildirim').hidden = true; }, 4000);
 };
+
+/** Shows on the button itself that its work is going on, and keeps it from being pressed twice. */
+const busy = async (item, work) => {
+  if (item.classList.contains('mesgul')) return;
+  item.classList.add('mesgul');
+  item.setAttribute('aria-busy', 'true');
+  try {
+    // One frame, so the sign is there before the work begins.
+    await new Promise(resolve => setTimeout(resolve, 20));
+    await work();
+  } finally {
+    item.classList.remove('mesgul');
+    item.removeAttribute('aria-busy');
+  }
+};
+
+/** An empty card in the chosen shape, until the real one is drawn. */
+const skeleton = () => {
+  const figure = document.createElement('figure');
+  figure.className = 'iskelet';
+  figure.setAttribute('aria-hidden', 'true');
+  figure.style.aspectRatio = el('boyut').value.replace('x', '/');
+  figure.append(...Array.from({length: 5}, () => document.createElement('i')));
+  return figure;
+};
+const waiting = on => document.querySelector('main').classList.toggle('bekliyor', on);
 
 const saveCards = async cards => {
   if (cards.length === 1) {
@@ -103,7 +130,7 @@ const shareCards = async cards => {
 /* ---------- links ---------- */
 
 /** The settings a link carries, under the names used in it. Only the ones that differ from a fresh page are written. */
-const LINKED = {ar: 'arapca', oku: 'okunus', ceviri: 'meal', senet: 'senet', bolum: 'bolumAdi', besmele: 'besmele', no: 'numara', duzen: 'duzen', bolme: 'bolme', boyut: 'boyut', renk: 'tema', meal: 'mealKim', yazi: 'yazi', olcek: 'olcek', baslik: 'baslik', imza: 'imza'};
+const LINKED = {ar: 'arapca', oku: 'okunus', ceviri: 'meal', senet: 'senet', bolum: 'bolumAdi', besmele: 'besmele', no: 'numara', duzen: 'duzen', bolme: 'bolme', boyut: 'boyut', renk: 'tema', meal: 'mealKim', yazi: 'yazi', olcek: 'olcek', baslik: 'baslik', imza: 'imza', qr: 'qr'};
 const valueOf = id => (el(id).type === 'checkbox' ? String(Number(el(id).checked)) : el(id).value);
 const FRESH = Object.fromEntries(Object.values(LINKED).map(id => [id, valueOf(id)]));
 
@@ -134,6 +161,9 @@ const linkTo = request => {
   return isFile ? `${location.href.split('#')[0]}#${route}` : `${location.origin}${route}`;
 };
 const requestOf = page => (page.hadith ? String(page.number) : `${page.surah}/${page.from}${page.to > page.from ? `-${page.to}` : ''}`);
+
+/** What a QR code opens: the site itself, even from a copy on a computer, and nothing but the verse, so the code stays coarse and easy to read. */
+const siteLink = request => `${location.protocol === 'https:' ? location.origin : 'https://sharehadith.org'}/${source.no}/${request}?lang=${language}`;
 
 let touched = false;
 /** Keeps the address on what is shown, so copying it from the browser works too. A first visit keeps its plain address. */
@@ -252,7 +282,7 @@ const cardOf = card => {
   picture.alt = reference(card.page);
   name.textContent = reference(card.page, options());
   buttons.className = 'btns';
-  buttons.append(button(t().share, '', () => void shareCards([card])), button(t().link, '', () => void shareLink(requestOf(card.page), reference(card.page))), button(t().save, '', () => void saveCards([card])));
+  buttons.append(button(t().share, '', () => void shareCards([card])), button(t().link, '', () => void shareLink(requestOf(card.page), reference(card.page))), button(t().save, 'primary', event => void busy(event.currentTarget, () => saveCards([card]))));
   if (textOf(card.page, options())) buttons.append(button(t().copyText, '', () => void copyText(card.page)));
   caption.append(name, buttons);
   figure.append(picture, caption);
@@ -264,6 +294,65 @@ const cardOf = card => {
 const pngOf = canvas => {
   const text = atob(canvas.toDataURL('image/png').split(',')[1]);
   return new Blob([Uint8Array.from(text, letter => letter.charCodeAt(0))], {type: 'image/png'});
+};
+
+/** Turns pictures into PNGs away from the page, so typing goes on meanwhile. Null where the browser cannot. */
+const encoder = (() => {
+  if (!window.OffscreenCanvas || !window.Worker || !window.createImageBitmap) return null;
+  try {
+    const work = `onmessage = async ({data: {id, bitmap}}) => {
+      try {
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        canvas.getContext('2d').drawImage(bitmap, 0, 0);
+        postMessage({id, blob: await canvas.convertToBlob({type: 'image/png'})});
+      } catch {
+        postMessage({id});
+      }
+    };`;
+    return new Worker(URL.createObjectURL(new Blob([work], {type: 'text/javascript'})));
+  } catch {
+    return null;
+  }
+})();
+let encoderBroken = !encoder;
+let encodeId = 0;
+const encoding = new Map();
+const encoded = (id, blob) => {
+  encoding.get(id)?.(blob);
+  encoding.delete(id);
+};
+if (encoder) {
+  encoder.onmessage = ({data}) => encoded(data.id, data.blob);
+  encoder.onerror = () => {
+    encoderBroken = true;
+    [...encoding.keys()].forEach(id => encoded(id));
+  };
+}
+const encode = async canvas => {
+  if (encoderBroken) return pngOf(canvas);
+  try {
+    const bitmap = await createImageBitmap(canvas);
+    encodeId += 1;
+    const id = encodeId;
+    const blob = await new Promise(resolve => {
+      encoding.set(id, resolve);
+      encoder.postMessage({id, bitmap}, [bitmap]);
+    });
+    if (blob) return blob;
+  } catch {
+    // Drawn the slower way below.
+  }
+  encoderBroken = true;
+  return pngOf(canvas);
+};
+
+/** The list shows what the card shows, unless someone is choosing in it right now. */
+const followCard = () => {
+  if (!ready || !isQuran() || shown.length === 0 || document.querySelector('.pick').contains(document.activeElement)) return;
+  const [first, last] = [shown[0].page, shown.at(-1).page];
+  el('sure').value = first.surah;
+  el('ilk').value = first.from;
+  el('son').value = last.surah === first.surah ? last.to : first.to;
 };
 
 let turn = 0;
@@ -279,11 +368,16 @@ const render = async (early = false) => {
   const o = options();
   const from = wanted();
   summarize();
+  waiting(true);
+  // The key or button that asked for this shows its effect first; drawing comes after.
+  await new Promise(resolve => setTimeout(resolve));
+  if (mine !== turn) return;
   if (isQuran() && !early) {
     try {
       await Promise.all(extrasOf(o).map(load));
     } catch (error) {
       notify(error.message);
+      if (mine === turn) waiting(false);
       return;
     }
     if (mine !== turn) return;
@@ -302,7 +396,7 @@ const render = async (early = false) => {
   const cards = [];
   for (const page of pages.filter(item => !item.error)) {
     const canvas = draw(page, o);
-    const blob = pngOf(canvas);
+    const blob = await encode(canvas);
     // Lets the page breathe between cards and a newer request take over.
     await new Promise(resolve => setTimeout(resolve));
     // Something else was asked for meanwhile; that drawing takes over.
@@ -316,23 +410,27 @@ const render = async (early = false) => {
   shown.forEach(card => URL.revokeObjectURL(card.url));
   shown = cards;
   drawnFrom = from;
+  waiting(false);
   el('hata').textContent = errors.join('\n');
   el('kartlar').replaceChildren(...shown.map(cardOf));
   // A single card needs its buttons only once: under the card on a wide screen, in the bottom bar on a phone.
-  for (const id of ['cubuk', 'kartlar']) el(id).classList.toggle('tek', shown.length < 2);
+  for (const id of ['cubuk', 'kartlar', 'sahne']) el(id).classList.toggle('tek', shown.length < 2);
   // The order only shows when a card holds several verses; without a word of explanation the setting looks broken.
   el('duzenNot').hidden = !isQuran() || el('duzen').value === 'bolum' || shown.length < 2 || shown.some(({page}) => page.to > page.from);
-  el('ozet').textContent = shown.length > 0 ? t().count(shown.length) : isQuran() ? t().emptyQuran : t().emptyHadith;
+  el('ozet').textContent = shown.length > 1 ? t().count(shown.length) : shown.length > 0 ? '' : isQuran() ? t().emptyQuran : t().emptyHadith;
   el('hepsi').disabled = el('paylas').disabled = el('link').disabled = el('kopyala').disabled = shown.length === 0;
   el('hepsi').textContent = shown.length > 1 ? t().saveAll(shown.length) : t().save;
   el('posta').href = `mailto:zaferr@protonmail.com${shown.length > 0 ? `?subject=${encodeURIComponent(t().mailSubject(reference({...shown[0].page, parts: 0})))}` : ''}`;
+  el('yer').textContent = shown.length === 1 ? reference(shown[0].page, options()) : '';
+  followCard();
   writeAddress();
+  visited();
 };
 
 /* ---------- source and language ---------- */
 
 /** Raised whenever the files change, so browsers do not go on using the ones they kept. The same number is in index.html. */
-const VERSION = 40;
+const VERSION = 41;
 const loaded = new Map();
 const finished = new Set();
 /** Loaded with a script tag, which unlike fetch also works when the page is opened as a file. */
@@ -406,6 +504,7 @@ const drawEarly = async () => {
   if (mine !== opening || ready || !window.PARCA?.[name]) return;
   usePiece(window.PARCA[name]);
   await render(true);
+  if (mine === opening && !ready) readArrived();
 };
 
 /** On a phone the closed form still says what is shown. */
@@ -484,8 +583,6 @@ el('resimSil').onclick = () => {
   void render();
 };
 
-const verseCount = () => window.KURAN.okunus[el('sure').value - 1].length;
-
 let opening = 0;
 const open = async (id, nextLanguage, request) => {
   if (request !== undefined) requests[id] = request;
@@ -506,7 +603,8 @@ const open = async (id, nextLanguage, request) => {
   // A phone opens its number pad for hadiths; surahs can also be written by name.
   el('istek').inputMode = isQuran() ? 'text' : 'decimal';
   el('sonuclar').replaceChildren();
-  el('kartlar').replaceChildren();
+  el('kartlar').replaceChildren(skeleton());
+  for (const name of ['kartlar', 'sahne']) el(name).classList.add('tek');
   el('hata').textContent = '';
   el('ozet').textContent = t().loading;
   el('hepsi').disabled = el('paylas').disabled = el('link').disabled = el('kopyala').disabled = true;
@@ -522,6 +620,8 @@ const open = async (id, nextLanguage, request) => {
     if (mine !== opening) return;
     await early;
     // Whatever the small piece could show stays; only the rest is missing.
+    document.querySelector('.iskelet')?.remove();
+    waiting(false);
     el('ozet').replaceChildren(`${error.message} `, button(t().retry, '', () => void open(source.id, language, el('istek').value)));
     return;
   }
@@ -532,7 +632,6 @@ const open = async (id, nextLanguage, request) => {
     const kept = el('sure').value;
     el('sure').replaceChildren(...names.map((name, index) => new Option(`${index + 1}. ${name} (${window.KURAN.okunus[index].length})`, index + 1)));
     el('sure').value = kept || '1';
-    el('son').value = verseCount();
   }
   else {
     const kept = el('bolumSec').value;
@@ -541,8 +640,11 @@ const open = async (id, nextLanguage, request) => {
   }
   ready = true;
   search();
-  offerResume();
   if (drawnFrom !== wanted()) await render();
+  if (mine !== opening) return;
+  followCard();
+  readArrived();
+  offerResume();
 };
 
 const search = () => {
@@ -581,15 +683,18 @@ el('dil').onchange = () => {
 };
 el('sure').onchange = () => {
   el('ilk').value = 1;
-  el('son').value = verseCount();
+  el('son').value = 1;
+};
+el('ilk').onchange = () => {
+  if (Number(el('son').value) < Number(el('ilk').value)) el('son').value = el('ilk').value;
 };
 el('bolumSec').onchange = search;
 el('ekle').onclick = () => {
-  touched = true;
-  el('istek').value = [el('istek').value.trim(), `${el('sure').value} ${el('ilk').value}-${el('son').value}`].filter(Boolean).join('\n');
-  void render();
+  if (!ready) return;
+  ask({surah: Number(el('sure').value), from: Number(el('ilk').value) || 1}, {from: Number(el('son').value) || 1});
+  if (matchMedia('(max-width: 800px)').matches) document.querySelector('main').scrollIntoView();
 };
-el('hepsi').onclick = () => void saveCards(shown);
+el('hepsi').onclick = () => void busy(el('hepsi'), () => saveCards(shown));
 el('paylas').onclick = () => void shareCards(shown);
 el('kopyala').onclick = () => void copyText(...shown.map(card => card.page));
 el('link').onclick = () => void shareLink(shortRequest() || '1', t().name);
@@ -631,17 +736,83 @@ const turnPage = step => {
   while (Math.abs(far - near) + 1 < size && room(far + step)) far += step;
   ask(at(Math.min(near, far)), at(Math.max(near, far)));
 };
+/** What was looked at, in order. Going back walks through it; past either end it goes on to the neighbouring verse or hadith. */
+const trail = [];
+let trailAt = -1;
+let typing = false;
+const here = () => ({id: source.id, request: el('istek').value, typed: typing});
+function visited() {
+  const [now, last] = [here(), trail[trailAt]];
+  if (last && last.id === now.id && last.request === now.request) return;
+  // Half-typed requests are not places to come back to.
+  if (last?.typed && now.typed) trail[trailAt] = now;
+  else {
+    trail.splice(trailAt + 1, Infinity, now);
+    trailAt += 1;
+  }
+}
+el('istek').addEventListener('input', () => { typing = true; });
+el('istek').addEventListener('change', () => {
+  typing = false;
+  if (trail[trailAt]) trail[trailAt].typed = false;
+});
+const go = step => {
+  if (!ready) return;
+  const next = trail[trailAt + step];
+  typing = false;
+  if (!next) {
+    const before = el('istek').value;
+    turnPage(step);
+    if (el('istek').value === before) return;
+    if (step > 0) visited();
+    else trail.unshift(here());
+    if (step < 0) trailAt = 0;
+    return;
+  }
+  trailAt += step;
+  touched = true;
+  if (next.id === source.id) {
+    el('istek').value = next.request;
+    void render();
+  } else {
+    el('kaynak').value = next.id;
+    void open(next.id, language, next.request);
+  }
+};
+
+/** Calls `action` with 1 for a swipe to what comes next and -1 for one back. */
+const onSwipe = (node, action) => {
+  let touch = null;
+  node.addEventListener('touchstart', event => {
+    const {clientX: x, clientY: y} = event.touches[0];
+    // The screen's edges belong to the phone's own back gesture, and a zoomed page is being moved around.
+    const free = x > 24 && x < innerWidth - 24 && (visualViewport?.scale ?? 1) < 1.05 && !event.target.closest('textarea');
+    touch = event.touches.length === 1 && free ? {x, y} : null;
+  }, {passive: true});
+  node.addEventListener('touchend', event => {
+    if (!touch) return;
+    const dx = event.changedTouches[0].clientX - touch.x;
+    const dy = event.changedTouches[0].clientY - touch.y;
+    touch = null;
+    // Clearly sideways; anything else is scrolling.
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 2) action(dx < 0 ? 1 : -1);
+  }, {passive: true});
+};
+onSwipe(el('kartlar'), go);
+el('geri').onclick = () => go(-1);
+el('ileri').onclick = () => go(1);
+
 document.addEventListener('keydown', event => {
   const step = {ArrowLeft: -1, ArrowRight: 1}[event.key];
   // Reading mode has its own arrows.
   if (!step || !ready || el('okuma').open || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const field = event.target;
   if (field.type === 'range' || field.type === 'number') return;
-  const typing = field.tagName === 'TEXTAREA' || ['text', 'search'].includes(field.type);
+  const inText = field.tagName === 'TEXTAREA' || ['text', 'search'].includes(field.type);
   // While typing the arrows move the caret; once it has nowhere left to go they turn the page.
-  if (typing && (field.selectionStart !== field.selectionEnd || field.selectionStart !== (step > 0 ? field.value.length : 0))) return;
+  if (inText && (field.selectionStart !== field.selectionEnd || field.selectionStart !== (step > 0 ? field.value.length : 0))) return;
   event.preventDefault();
-  turnPage(step);
+  go(step);
   if (field === el('istek')) field.setSelectionRange(...(step > 0 ? [field.value.length, field.value.length] : [0, 0]));
 });
 
@@ -663,5 +834,11 @@ document.querySelector('aside').addEventListener('input', event => {
 
 el('dil').value = firstLanguage();
 /** Canvas does not wait for fonts, so they are loaded before the first drawing. */
-Promise.all(['40px "Amiri Quran"', '40px Amiri', '400 40px Aleo', '700 40px Aleo'].map(font => document.fonts.load(font, 'بِسْمِ ﷺ Aşğıâ')))
-  .finally(() => openLink() || open(SOURCES[0].id, el('dil').value));
+/** Set for someone who came by a link: the text opens in reading mode, with the card behind it. */
+let arrivedByLink = false;
+Promise.all([new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve)), ...['40px "Amiri Quran"', '40px Amiri', '400 40px Aleo', '700 40px Aleo'].map(font => document.fonts.load(font, 'بِسْمِ ﷺ Aşğıâ'))])
+  .finally(() => {
+    const reloaded = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+    arrivedByLink = !reloaded && readLink() !== null;
+    return openLink() || open(SOURCES[0].id, el('dil').value);
+  });

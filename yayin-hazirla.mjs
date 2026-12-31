@@ -5,7 +5,7 @@ import {writePages} from './sayfalar.mjs';
 
 rmSync('dist', {recursive: true, force: true});
 mkdirSync('dist');
-for (const name of ['index.html', 'style.css', 'app.js', 'okuma.js', 'cekirdek.js', 'metinler.js', 'data.js', 'hadis', 'dil', 'fonts', 'sayfa.css', 'favicon.svg', 'onizleme.png', 'manifest.webmanifest', 'simge-180.png', 'simge-192.png', 'simge-512.png']) {
+for (const name of ['index.html', 'style.css', 'app.js', 'okuma.js', 'qr.js', 'cekirdek.js', 'metinler.js', 'data.js', 'hadis', 'dil', 'fonts', 'sayfa.css', 'favicon.svg', 'onizleme.png', 'manifest.webmanifest', 'simge-180.png', 'simge-192.png', 'simge-512.png']) {
   cpSync(name, `dist/${name}`, {recursive: true});
 }
 // These are asked for with ?v=<number>, which changes whenever they do, so browsers may keep them for good.

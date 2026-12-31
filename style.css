@@ -6,17 +6,35 @@
 @font-face{font-family:Aleo;font-weight:700;src:url(fonts/aleo-latin-700.woff2);unicode-range:U+0-FF,U+131,U+152-153,U+2000-206F}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+/* Two quick taps on a button must not zoom the page in; pinching still does. */
+html,button,label,summary,#okuma,#okuma *{touch-action:manipulation}
 :root{--ink:#1f2a24;--soft:#5b675f;--line:#d5dbd6;--green:#14532d;--panel:#fff;--page:#eef1ee}
 body{margin:0;display:grid;grid-template-columns:370px 1fr;height:100vh;font:15px/1.45 system-ui,sans-serif;color:var(--ink);background:var(--page)}
 aside{background:var(--panel);padding:22px 24px;overflow:auto}
 main{display:flex;flex-direction:column;padding:0 24px 12px;overflow:auto;border-left:1px solid var(--line)}
 #ust{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 0;background:var(--page)}
-#cubuk{display:flex;gap:8px}
+#cubuk{display:flex;gap:8px;margin-left:auto}
 #okuAc{display:flex;align-items:center;justify-content:center}
-@media(min-width:801px){#cubuk.tek button:not(#okuAc){display:none}}
+#okuAc{gap:8px}
+#sahne{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:0 18px}
+#kartlar{grid-column:2;grid-row:1}
+#geri,#ileri{grid-row:1;position:sticky;top:calc(50vh - 24px);align-self:start;width:48px;height:48px;padding:0 0 4px;border-radius:50%;font-size:26px;line-height:1;color:var(--green)}
+#geri{grid-column:1}
+#ileri{grid-column:3}
+#yer{display:none}
+@media(min-width:801px){
+  #cubuk.tek button:not(#okuAc){display:none}
+  /* The same button stands above the card here. */
+  #oku{display:none}
+  /* One card stands in the middle, small enough to be seen whole on most screens. */
+  #kartlar.tek{grid-template-columns:minmax(0,500px);justify-content:center}
+  #kartlar.tek figcaption{flex-direction:column;align-items:center}
+  #kartlar.tek figcaption>span{color:var(--soft)}
+  #kartlar.tek .btns{justify-content:center}
+}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
 /* The list is the browser's own, laid invisibly over the flag. */
-.bayrak{position:relative;flex:none;display:flex;margin-left:auto;border:1px solid #aab5ad;border-radius:6px;padding:9px 10px}
+.bayrak{position:relative;flex:none;display:flex;margin-left:auto;border:1px solid #aab5ad;border-radius:9px;padding:9px 10px}
 .bayrak svg{width:30px;height:20px;border-radius:3px}
 .bayrak select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .bayrak:hover{background:#f1f5f2}
@@ -29,7 +47,7 @@ body.kapali #formAc{display:block}
 body.kapali #ozet{flex:1}
 h1{font:700 23px/1.2 Aleo,serif;margin:0;color:var(--green)}
 label{display:block;font-weight:600;margin:14px 0 5px}
-textarea,select,input[type=text],input[type=search],input[type=number]{width:100%;font:inherit;font-weight:400;color:inherit;background:#fff;border:1px solid #aab5ad;border-radius:6px;padding:9px 10px}
+textarea,select,input[type=text],input[type=search],input[type=number]{width:100%;font:inherit;font-weight:400;color:inherit;background:#fff;border:1px solid #aab5ad;border-radius:9px;padding:9px 10px}
 textarea{resize:vertical;display:block}
 :focus-visible{outline:3px solid #6ea886;outline-offset:1px}
 .hint{color:var(--soft);font-size:13px;margin:6px 0}
@@ -38,8 +56,13 @@ summary{cursor:pointer;color:var(--soft);padding:6px 0}
 #ayarlar>summary{font-weight:600;color:var(--ink)}
 #hata{color:#a61b1b;margin:6px 0;white-space:pre-line}
 #hata:empty{display:none}
-.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.pick select,.pick button{grid-column:1/-1}
+.pick{display:grid;grid-template-columns:1fr 1fr auto;gap:0 8px;align-items:end}
+.pick label{margin-bottom:0}
+.pick label:first-child{grid-column:1/-1}
+.pick span{display:block;margin-bottom:5px}
+.pick label:not(:first-child){margin-top:10px;font-size:13px}
+.pick button{height:42px}
+.pick input{height:42px}
 fieldset{border:0;padding:0;margin:8px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:2px 12px}
 legend{font-weight:600;padding:0;margin-bottom:4px}
 .check{display:flex;gap:8px;align-items:center;font-weight:400;margin:0;padding:6px 0;cursor:pointer}
@@ -47,25 +70,43 @@ legend{font-weight:600;padding:0;margin-bottom:4px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .grid select{margin-top:5px}
 .grid input{width:100%;margin-top:14px;accent-color:var(--green)}
-button{font:600 15px system-ui,sans-serif;padding:9px 14px;border-radius:6px;border:1px solid #aab5ad;background:#fff;color:var(--ink);cursor:pointer}
+button{font:600 15px system-ui,sans-serif;padding:9px 14px;border-radius:9px;border:1px solid #aab5ad;background:#fff;color:var(--ink);cursor:pointer}
 button:hover{background:#f1f5f2}
 .primary{background:var(--green);border-color:var(--green);color:#fff}
 .primary:hover{background:#0f4023}
 button:disabled{opacity:.5;cursor:default}
-.resim .dosya{margin:0;padding:9px 14px;border:1px solid #aab5ad;border-radius:6px;cursor:pointer;position:relative}
+.resim .dosya{margin:0;padding:9px 14px;border:1px solid #aab5ad;border-radius:9px;cursor:pointer;position:relative}
 .dosya:hover{background:#f1f5f2}
 .dosya:focus-within{outline:3px solid #6ea886;outline-offset:1px}
 .dosya input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 .resim input[type=range]{width:100%;margin-top:8px;accent-color:var(--green)}
 #ozet{margin:0;color:var(--soft)}
-#kartlar{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:26px;align-items:start}
+#ozet:empty{display:none}
+/* Sideways is for going back and forth between cards. */
+#kartlar{touch-action:pan-y pinch-zoom;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:26px;align-items:start}
 /* Pushed to the bottom of the window when the cards leave room, after them when they do not. */
 #uyari{margin-top:auto;color:var(--soft);font-size:12px;line-height:1.4}
 #uyari::before{content:"";display:block;margin:32px 0 10px;border-top:1px solid #c3ccc5}
 #uyari p{margin:0 0 4px}
 #uyari a{color:var(--green);font-weight:600}
 figure{margin:0;min-width:0}
-img{display:block;width:100%;height:auto;box-shadow:0 1px 6px #0003}
+/* A quick drawing never shows the waiting state. */
+#kartlar figure:not(.iskelet){transition:opacity .15s}
+main.bekliyor #kartlar figure:not(.iskelet){opacity:.45;transition-delay:.2s}
+.iskelet{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5%;background:#fdf5e0;border:5px solid #1d4a3033;animation:nabiz 1.4s ease-in-out infinite}
+.iskelet i{width:70%;height:4.5%;border-radius:9px;background:#1d4a301f}
+.iskelet i:first-child{width:28%;height:3%;margin-bottom:4%}
+.iskelet i:nth-child(3){width:56%}
+.iskelet i:last-child{width:40%}
+@keyframes nabiz{50%{opacity:.55}}
+/* The word stays in place, unseen, so the button keeps its width. */
+button.mesgul{position:relative;color:transparent!important;pointer-events:none}
+button.mesgul::after{content:"";position:absolute;inset:0;margin:auto;width:16px;height:16px;border:2px solid var(--ink);border-top-color:transparent;border-radius:50%;animation:don .7s linear infinite}
+button.primary.mesgul::after{border-color:#fff;border-top-color:transparent}
+#okuma button.mesgul::after{border-color:var(--o-ink);border-top-color:transparent}
+@keyframes don{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.iskelet,button.mesgul::after{animation-duration:4s}}
+img{display:block;width:100%;height:auto;border-radius:4px;box-shadow:0 2px 14px #0002}
 figcaption{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
 .duzelt{margin-top:4px}
@@ -73,7 +114,7 @@ figcaption{display:flex;justify-content:space-between;align-items:center;flex-wr
 #sonuclar{list-style:none;margin:8px 0 0;padding:0;max-height:300px;overflow:auto;color:var(--soft)}
 #sonuclar button{width:100%;text-align:left;font-weight:400;font-size:13px;line-height:1.4;margin-bottom:6px}
 #sonuclar b{color:var(--green)}
-#bildirim{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);margin:0;padding:12px 18px;border-radius:6px;background:var(--ink);color:#fff;max-width:calc(100vw - 32px);z-index:2}
+#bildirim{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);margin:0;padding:12px 18px;border-radius:9px;background:var(--ink);color:#fff;max-width:calc(100vw - 32px);z-index:2}
 #okuma{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--o-bg);color:var(--o-ink)}
 /* The page behind must neither scroll nor show its scrollbar or its bottom bar under the browser's own. */
 html.okunuyor,html.okunuyor body{overflow:hidden;background:var(--paper)}
@@ -95,12 +136,12 @@ html.okunuyor #cubuk{visibility:hidden}
 #okuRenkler{display:flex;justify-content:space-between}
 #okuma #okuRenkler button{width:40px;height:40px;padding:0;border-radius:50%;border:1px solid var(--o-soft)}
 #okuPanel label{display:flex;justify-content:space-between;align-items:center;margin:14px 0 0}
-#okuPanel input{width:52px;height:36px;padding:2px;border:1px solid var(--o-soft);border-radius:6px;background:none;cursor:pointer}
+#okuPanel input{width:52px;height:36px;padding:2px;border:1px solid var(--o-soft);border-radius:9px;background:none;cursor:pointer}
 #okuma strong{color:var(--o-soft);text-align:center}
 #okuma button:not(.primary){background:transparent;color:var(--o-ink);border-color:currentColor}
 #okuMetin{overflow:auto;scrollbar-gutter:stable both-edges;padding:24px;display:flex;flex-direction:column;align-items:center;outline:none}
 #okuMetin p{margin:0 0 calc(22px*var(--o-size));max-width:760px;width:100%;text-align:center}
-#okuMetin p{cursor:pointer;border-radius:6px}
+#okuMetin p{cursor:pointer;border-radius:9px}
 #okuMetin p:active{opacity:.6}
 @media(hover:hover){#okuMetin p:hover{background:color-mix(in srgb,currentColor 6%,transparent)}}
 #okuMetin p:first-child{margin-top:auto}
@@ -110,6 +151,7 @@ html.okunuyor #cubuk{visibility:hidden}
 #okuOkunus{font:calc(20px*var(--o-size))/1.5 Aleo,serif;color:var(--o-reading)}
 #okuCeviri{font:calc(23px*var(--o-size))/1.55 Aleo,Amiri,serif}
 .oku{margin-top:14px}
+.oku button{flex:1}
 @media(max-width:800px){
   #okuma header{padding:10px 12px;grid-template-columns:auto auto;gap:8px 6px}
   #okuma header .btns{gap:6px}
@@ -130,9 +172,17 @@ html.okunuyor #cubuk{visibility:hidden}
   .check{padding:10px 0}
   .check input{width:22px;height:22px}
   .btns button{padding:11px 12px}
+  .pick button,.pick input{height:48px}
   #kartlar{grid-template-columns:1fr}
-  #kartlar.tek .btns{display:none}
-  #ust{position:static}
+  #ust{position:static;padding:8px 0}
+  #ozet{margin:8px 0}
+  /* No room beside the card: the arrows stand above it with the place between them. */
+  #sahne{grid-template-columns:44px 1fr 44px;gap:0 8px;align-items:center}
+  #geri,#ileri{position:static;width:44px;height:44px;margin-bottom:12px}
+  #yer{display:block;grid-column:2;grid-row:1;text-align:center;margin-bottom:12px;color:var(--soft)}
+  #kartlar{grid-column:1/-1;grid-row:2}
+  #kartlar.tek figcaption{display:none}
+  #okuAc span{display:none}
   #formKapat,body.kapali #formAc{display:none}
   #formOzet{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin-top:10px;text-align:left}
   #formOzet::after{content:"▴";color:var(--soft)}

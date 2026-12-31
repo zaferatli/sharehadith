@@ -5,6 +5,7 @@ let reader = null;
 let place = 0;
 /** Where this reading began; closing without having moved leaves the page as it was. */
 let began = 0;
+let byLink = false;
 const placeKey = () => `oku-${source.id}`;
 const savedPlace = () => {
   const saved = remember(placeKey());
@@ -36,7 +37,12 @@ const showPlace = index => {
   el('okuGeri').disabled = place === 0;
   el('okuIleri').disabled = place === reader.count - 1;
   el('okuMetin').scrollTop = 0;
-  remember(placeKey(), String(place));
+  // Opening someone's link does not move the visitor's own bookmark; reading on from it does.
+  if (ready && !(byLink && place === began)) remember(placeKey(), String(place));
+};
+/** Until the full texts are here only the first page can be shown. */
+const step = by => {
+  if (ready) showPlace(place + by);
 };
 
 const startReading = index => {
@@ -47,10 +53,31 @@ const startReading = index => {
   tintBrowser();
   // Gives the phone's back button something to close, instead of leaving the site.
   history.pushState({okuma: true}, '');
+  began = index;
   showPlace(index);
-  began = place;
   el('okuMetin').focus();
 };
+
+/** Called by app.js, first with the small piece that comes ahead and again once everything is here. */
+function readArrived() {
+  if (!arrivedByLink) return;
+  const pages = shown.map(card => card.page);
+  const [first] = pages;
+  // Reading mode follows one text; a link to several separate places shows its cards.
+  const together = first && pages.every(page => page.hadith === first.hadith && page.surah === first.surah) && el('istek').value.trim().split(/[\n,]/).length === 1;
+  if (ready) arrivedByLink = false;
+  if (!together) return;
+  if (!el('okuma').open) {
+    // Closed by the visitor in the meantime, or not opened yet.
+    if (byLink) return;
+    byLink = true;
+    startReading(readerOf(source.id).indexOf(first));
+  } else if (ready) {
+    reader = readerOf(source.id);
+    began = reader.indexOf(first);
+    showPlace(began);
+  }
+}
 
 /** Called by app.js whenever a source has loaded. */
 function offerResume() {
@@ -63,14 +90,16 @@ function offerResume() {
 
 el('oku').onclick = el('okuAc').onclick = () => {
   if (!ready) return;
+  byLink = false;
   const first = shown[0]?.page;
   startReading(first ? readerOf(source.id).indexOf(first) : Math.max(savedPlace(), 0));
 };
 el('okuDevam').onclick = () => {
+  byLink = false;
   if (ready) startReading(savedPlace());
 };
-el('okuGeri').onclick = () => showPlace(place - 1);
-el('okuIleri').onclick = () => showPlace(place + 1);
+el('okuGeri').onclick = () => step(-1);
+el('okuIleri').onclick = () => step(1);
 const current = () => {
   const {page} = reader.at(place, options());
   return edits.has(page.number) ? {...page, text: edits.get(page.number)} : page;
@@ -90,16 +119,16 @@ for (const [id, name] of [['okuArapca', 'arabic'], ['okuOkunus', 'reading'], ['o
 /** What is being read, as cards. */
 const currentCards = () => {
   const o = options();
-  return paginate(current(), {...o, single: false}).filter(page => !page.error).map(page => ({page, blob: pngOf(draw(page, o))}));
+  return Promise.all(paginate(current(), {...o, single: false}).filter(page => !page.error).map(async page => ({page, blob: await encode(draw(page, o))})));
 };
-el('okuPaylas').onclick = () => {
-  const cards = currentCards();
-  if (cards.length > 0) void shareCards(cards);
-};
-el('okuIndir').onclick = () => {
-  const cards = currentCards();
-  if (cards.length > 0) void saveCards(cards);
-};
+el('okuPaylas').onclick = () => void busy(el('okuPaylas'), async () => {
+  const cards = await currentCards();
+  if (cards.length > 0) await shareCards(cards);
+});
+el('okuIndir').onclick = () => void busy(el('okuIndir'), async () => {
+  const cards = await currentCards();
+  if (cards.length > 0) await saveCards(cards);
+});
 el('okuKopyala').onclick = () => {
   void copyText(current());
 };
@@ -138,24 +167,13 @@ window.addEventListener('popstate', () => {
 });
 el('okuma').addEventListener('keydown', event => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.target.tagName === 'INPUT') return;
-  const step = {ArrowLeft: -1, ArrowRight: 1}[event.key];
-  if (!step) return;
+  const by = {ArrowLeft: -1, ArrowRight: 1}[event.key];
+  if (!by) return;
   event.preventDefault();
-  showPlace(place + step);
+  step(by);
 });
 
-let touch = null;
-el('okuMetin').addEventListener('touchstart', event => {
-  touch = event.touches.length === 1 ? {x: event.touches[0].clientX, y: event.touches[0].clientY} : null;
-}, {passive: true});
-el('okuMetin').addEventListener('touchend', event => {
-  if (!touch) return;
-  const dx = event.changedTouches[0].clientX - touch.x;
-  const dy = event.changedTouches[0].clientY - touch.y;
-  touch = null;
-  // Clearly sideways; anything else is scrolling a long hadith.
-  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 2) showPlace(place + (dx < 0 ? 1 : -1));
-}, {passive: true});
+onSwipe(el('okuMetin'), step);
 
 const SIZES = [0.8, 0.9, 1, 1.15, 1.3, 1.5, 1.75];
 let sizeStep = SIZES.includes(Number(remember('okuBoy'))) ? SIZES.indexOf(Number(remember('okuBoy'))) : 2;

@@ -19,12 +19,15 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="simge-180.png">
-<link rel="stylesheet" href="style.css?v=40">
+<link rel="stylesheet" href="style.css?v=41">
 </head>
 <body>
 <script>
   // Decided before anything is painted. On a phone the card comes first and the form opens with a tap.
   try { var form = localStorage.getItem('form'); } catch (error) { /* private window */ }
+  // Someone sent here by a link came for the card. Reloading keeps the form as it was.
+  var arrived = performance.getEntriesByType('navigation')[0];
+  if (/^\/\d+\//.test(location.protocol === 'file:' ? location.hash.slice(1) : location.pathname) && !(arrived && arrived.type === 'reload')) form = 'kapali';
   if (form ? form === 'kapali' : innerWidth <= 800) document.body.classList.add('kapali');
 </script>
 <aside>
@@ -43,6 +46,13 @@
   <label for="kaynak" data-t="source"></label>
   <select id="kaynak"></select>
 
+  <div class="pick" data-for="kuran">
+    <label><span data-t="surah"></span><select id="sure"></select></label>
+    <label><span data-t="first"></span><input id="ilk" type="number" inputmode="numeric" min="1" value="1"></label>
+    <label><span data-t="last"></span><input id="son" type="number" inputmode="numeric" min="1" value="1"></label>
+    <button id="ekle" type="button" class="primary" data-t="add"></button>
+  </div>
+
   <label for="istek" id="istekAd"></label>
   <textarea id="istek" rows="2" spellcheck="false" autocapitalize="off"></textarea>
   <p class="hint" id="ipucu"></p>
@@ -53,16 +63,6 @@
     <select id="bolumSec" data-a="section"></select>
     <ul id="sonuclar"></ul>
   </div>
-  <details data-for="kuran">
-    <summary data-t="pick"></summary>
-    <div class="pick">
-      <select id="sure" data-a="surah"></select>
-      <input id="ilk" type="number" inputmode="numeric" min="1" value="1" data-a="first">
-      <input id="son" type="number" inputmode="numeric" min="1" value="1" data-a="last">
-      <button id="ekle" type="button" data-t="add"></button>
-    </div>
-  </details>
-
   <div class="btns oku"><button id="oku" type="button" data-t="read"></button><button id="okuDevam" type="button" hidden></button></div>
 
   <details id="ayarlar">
@@ -76,6 +76,7 @@
       <label class="check" data-for="hadis"><input type="checkbox" id="senet"> <span data-t="chain"></span></label>
       <label class="check" data-for="kuran"><input type="checkbox" id="besmele"> <span data-t="basmala"></span></label>
       <label class="check" data-for="kuran"><input type="checkbox" id="numara" checked> <span data-t="numbers"></span></label>
+      <label class="check"><input type="checkbox" id="qr"> <span data-t="qr"></span></label>
     </fieldset>
     <div class="grid">
       <label data-for="kuran"><span data-t="order"></span><select id="duzen"><option value="bolum" data-t="orderParts"></option><option value="ayet" data-t="orderVerse" selected></option><option value="yanyana" data-t="orderInline"></option></select></label>
@@ -105,14 +106,19 @@
     <button id="formAc" type="button" data-t="showForm"></button>
     <p id="ozet" role="status"></p>
     <div id="cubuk">
-      <button id="okuAc" type="button" data-a="read"><svg viewBox="0 0 24 18" width="22" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="1" width="22" height="16" rx="2"/></svg></button>
+      <button id="okuAc" type="button" data-a="read"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 6c-2-1.6-5-2-9-2v14c4 0 7 .4 9 2 2-1.6 5-2 9-2V4c-4 0-7 .4-9 2zM12 6v14"/></svg><span data-t="read"></span></button>
       <button id="paylas" type="button" data-t="share"></button>
       <button id="link" type="button" data-t="link"></button>
       <button id="kopyala" type="button" data-t="copy"></button>
       <button id="hepsi" type="button" class="primary"></button>
     </div>
   </div>
-  <div id="kartlar"></div>
+  <div id="sahne">
+    <button id="geri" type="button" data-a="previous">‹</button>
+    <strong id="yer"></strong>
+    <button id="ileri" type="button" data-a="next">›</button>
+    <div id="kartlar"></div>
+  </div>
   <footer id="uyari">
     <p data-t="disclaimer"></p>
     <p><span data-t="contact"></span> <a id="posta" href="mailto:zaferr@protonmail.com">zaferr@protonmail.com</a> · <a href="https://github.com/zaferatli/sharehadith" target="_blank" rel="noopener" data-t="sourceCode"></a></p>
@@ -139,9 +145,10 @@
   </footer>
 </dialog>
 <p id="bildirim" role="status" hidden></p>
-<script src="cekirdek.js?v=40"></script>
-<script src="metinler.js?v=40"></script>
-<script src="app.js?v=40"></script>
-<script src="okuma.js?v=40"></script>
+<script src="cekirdek.js?v=41"></script>
+<script src="metinler.js?v=41"></script>
+<script src="qr.js?v=41"></script>
+<script src="app.js?v=41"></script>
+<script src="okuma.js?v=41"></script>
 </body>
 </html>
